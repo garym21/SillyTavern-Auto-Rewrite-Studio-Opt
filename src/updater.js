@@ -1,8 +1,7 @@
 import { getContext } from '../../../../extensions.js';
 
 export const CURRENT_VERSION = '5.4.0';
-// 改成你自己的 fork 仓库地址后，工作台内的"检查更新"才会对比你 fork 的版本。
-export const REPO_URL = 'https://github.com/jgu75968-boop/SillyTavern-Auto-Rewrite-Studio';
+export const REPO_URL = 'https://github.com/garym21/SillyTavern-Auto-Rewrite-Studio-Opt';
 const REPO_PATH = REPO_URL.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
 const GITHUB_API_MANIFEST_URL = `https://api.github.com/repos/${REPO_PATH}/contents/manifest.json`;
 const REMOTE_MANIFEST_URL = `https://raw.githubusercontent.com/${REPO_PATH}/main/manifest.json`;
