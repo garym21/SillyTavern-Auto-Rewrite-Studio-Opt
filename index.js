@@ -220,8 +220,14 @@ export function normalizeSettings(raw) {
     if (target.critic.apiMode === 'connection_profile' && !String(target.critic.profileId || '').trim()) {
         target.critic.apiMode = 'same_as_main'; changed = true;
     }
-    if (target.critic.timeoutSec === 120) { target.critic.timeoutSec = 400; changed = true; }
-    if (target.critic.maxTokens === 8192) { target.critic.maxTokens = 16384; changed = true; }
+    // 固定开启的审稿开关（UI已删，值强制保持）
+    target.critic.cacheCritique = true;
+    target.critic.reviewBeforeRewrite = true;
+    target.critic.includeCharCard = true;
+    target.critic.includeWorldInfo = true;
+    target.critic.includeExternalMemory = true;
+    target.critic.includeMvuState = true;
+    target.critic.includeBaseFeedbackInHandoff = false;
 
     // 自定义剥离标签（审稿 + 版本对比都生效）：逗号/空格/换行分隔的标签名
     if (typeof target.proseStripTags !== 'string') {

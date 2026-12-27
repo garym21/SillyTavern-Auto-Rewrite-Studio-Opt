@@ -258,11 +258,11 @@ function renderWorkbenchMarkup() {
                   <span class="rw-stat-value" id="rw_stat_mode">-</span>
                 </div>
                 <div class="rw-stat-box">
-                  <span class="rw-stat-label">独立审稿模型（阶段 1）</span>
+                  <span class="rw-stat-label">审稿模型</span>
                   <span class="rw-stat-value" id="rw_stat_critic">-</span>
                 </div>
                 <div class="rw-stat-box">
-                  <span class="rw-stat-label">重写执行模型（阶段 2）</span>
+                  <span class="rw-stat-label">重写模型</span>
                   <span class="rw-stat-value" id="rw_stat_rewriter">-</span>
                 </div>
               </div>
@@ -346,9 +346,9 @@ function renderWorkbenchMarkup() {
                 <div class="rw-field">
                   <label for="rw_critic_api_mode">审稿模型通道</label>
                   <select id="rw_critic_api_mode" class="rw-select">
-                    <option value="same_as_main">复用当前主 API（推荐 · 零配置，用你当前聊天的模型）</option>
-                    <option value="connection_profile">酒馆连接配置（Connection Profile）</option>
-                    <option value="custom_openai">独立 OpenAI 兼容 API（填 URL / Key）</option>
+                    <option value="same_as_main">当前主 API</option>
+                    <option value="connection_profile">酒馆连接配置</option>
+                    <option value="custom_openai">自定义 API（填 URL/Key）</option>
                   </select>
                   <small class="rw-field-hint">审稿模型从哪来。复用主 API = 用你当前聊天那个模型，零配置，默认选这个。</small>
                 </div>
@@ -398,45 +398,18 @@ function renderWorkbenchMarkup() {
               </div>
 
               <div class="rw-pro-only" style="display:flex; flex-direction:column; gap:12px;">
-              <div class="rw-grid-2">
-                <div class="rw-field">
-                  <label for="rw_critic_turns">审稿时看几轮前文</label>
-                  <input type="number" id="rw_critic_turns" class="rw-input" min="0" max="30" />
-                </div>
-                <div class="rw-field">
-                  <label for="rw_critic_max_input">审稿输入上限（0=不截断）</label>
-                  <input type="number" id="rw_critic_max_input" class="rw-input" min="0" max="500000" step="2000" placeholder="0 表示不截断，推荐大窗口模型填 0" />
-                </div>
-              </div>
-              <div class="rw-grid-2">
-                <div class="rw-field">
-                  <label for="rw_critic_common_max">审稿最大输出长度（max_tokens）</label>
-                  <input type="number" id="rw_critic_common_max" class="rw-input" min="512" max="128000" step="512" />
-                  <small class="rw-field-hint">审稿回复最多生成多少 token。修改单长就调高（默认 16384）。复用主 API 时此项不生效，用预设的回复长度。</small>
-                </div>
-                <div class="rw-field">
-                  <label for="rw_critic_common_timeout">审稿超时（秒）</label>
-                  <input type="number" id="rw_critic_common_timeout" class="rw-input" min="15" max="600" step="10" />
-                  <small class="rw-field-hint">审稿最多等多久。慢模型或长修改单建议 300–400 秒（默认 400）。</small>
-                </div>
-              </div>
 
-              <div class="rw-field">
-                <label for="rw_critic_draft_delivery">初稿怎么交给重写模型</label>
-                <select id="rw_critic_draft_delivery" class="rw-select">
-                  <option value="in_chat">原生插入（推荐）</option>
-                  <option value="both">双保险（插入+内嵌）</option>
-                  <option value="inline_text">仅内嵌文本（特殊预设用）</option>
-                </select>
-              </div>
 
-              ${makeSwitchRow('rw_critic_cache', '自动保存审稿意见', '审稿完自动暂存。重写失败时可直接复用，不用重审。')}
-              ${makeSwitchRow('rw_critic_review_confirm', '审稿完先弹给你看/改', '审稿完先弹窗给你看/改，确认后再重写。想全自动就关。')}
-              ${makeSwitchRow('rw_critic_inc_card', '审稿时带角色卡', '帮审稿模型判断人物是否走样。')}
-              ${makeSwitchRow('rw_critic_inc_world', '审稿时带世界书', '防止审稿模型误判设定。')}
-              ${makeSwitchRow('rw_critic_inc_memory', '审稿时带外部记忆', '自动读取数据库记忆。')}
-              ${makeSwitchRow('rw_critic_inc_mvu', '审稿时带 MVU 变量', '让审稿模型核对数值/好感一致性。')}
-              ${makeSwitchRow('rw_critic_inc_base', '给重写模型附上原始修改意见', '默认关：只传审稿批注，不传原文意见，省上下文。')}
+
+
+
+              
+              
+              
+              
+              
+              
+              
 
               <div class="rw-field">
                 <label for="rw_prose_strip_tags">自定义剥离标签（审稿 + 版本对比都生效）</label>
@@ -488,17 +461,7 @@ function renderWorkbenchMarkup() {
                   <option value="custom_openai">自定义 OpenAI 兼容 API（填 URL/Key）</option>
                 </select>
               </div>
-              <div class="rw-grid-2" id="rw_rewriter_profile_wrap">
-                <div class="rw-field">
-                  <label for="rw_rewriter_profile">连接配置</label>
-                  <select id="rw_rewriter_profile" class="rw-select"></select>
-                </div>
-                <div class="rw-field">
-                  <label for="rw_rewriter_model">模型（留空用默认）</label>
-                  <input type="text" id="rw_rewriter_model" class="rw-input rw-mono" list="rw_rewriter_model_list" placeholder="留空表示使用所选配置的默认模型" />
-                  <datalist id="rw_rewriter_model_list"></datalist>
-                </div>
-              </div>
+
               <div id="rw_rewriter_custom_wrap" style="display:none; flex-direction:column; gap:10px;">
                 <div class="rw-row-between">
                   <span class="rw-card-desc" style="margin:0;">仅在重写阶段临时走此接口，结束后自动还原主对话 API，不修改酒馆插头。</span>
@@ -537,22 +500,7 @@ function renderWorkbenchMarkup() {
                   </div>
                 </div>
               </div>
-              <div class="rw-field">
-                <label for="rw_rewriter_preset">重写预设（留空用当前预设）</label>
-                <select id="rw_rewriter_preset" class="rw-select"></select>
-              </div>
-              <div class="rw-pro-only">
-                ${makeSwitchRow('rw_rewriter_preset_prompts_only', '只换提示词，不换采样参数', '默认关：重写时完整切换到所选预设（含提示词+温度等），结束自动还原。开后：只换提示词，保留当前采样参数。')}
-              </div>
-              <div class="rw-card-desc" id="rw_rewriter_route_hint"></div>
-
-              <!-- 重写阶段额外注入提示词 -->
-              <div class="rw-inj-section rw-pro-only">
-                <div class="rw-row-between">
-                  <div>
-                    <div class="rw-card-title" style="font-size:14px;">重写时额外注入提示词</div>
-                    <div class="rw-card-desc" id="rw_rwprompt_status_desc">默认关。开启后只在重写时临时加提示词，不影响正常聊天。</div>
-                  </div>
+            </div>
                   <span class="rw-pill" id="rw_rwprompt_status_pill">未开启</span>
                 </div>
 
@@ -596,62 +544,7 @@ function renderWorkbenchMarkup() {
               </div>
 
             </div>
-
-            <!-- AI 对比与提示词优化模型 -->
-            <div class="rw-card rw-pro-only">
-              <div class="rw-card-head">
-                <div>
-                  <div class="rw-card-title">分析模型</div>
-                  <div class="rw-card-desc">版本对比的 AI 评析和提示词优化用这个。默认跟审稿模型一样。</div>
-                </div>
-                <button type="button" class="rw-btn rw-btn-sm" id="rw_analyzer_test_btn">测试分析模型连通</button>
-              </div>
-              <div class="rw-grid-2">
-                <div class="rw-field">
-                  <label for="rw_analyzer_api_mode">通道</label>
-                  <select id="rw_analyzer_api_mode" class="rw-select">
-                    <option value="same_as_critic">跟随独立审稿模型（推荐）</option>
-                    <option value="connection_profile">酒馆连接配置（Connection Profile）</option>
-                    <option value="custom_openai">独立 OpenAI 兼容 API</option>
-                    <option value="same_as_main">复用当前主 API</option>
-                  </select>
-                </div>
-                <div class="rw-field" id="rw_analyzer_profile_wrap" style="display:none;">
-                  <label for="rw_analyzer_profile_id">选择连接配置</label>
-                  <select id="rw_analyzer_profile_id" class="rw-select"></select>
-                </div>
-              </div>
-              <div id="rw_analyzer_custom_wrap" style="display:none; flex-direction:column; gap:10px;">
-                <div class="rw-grid-2">
-                  <div class="rw-field">
-                    <label for="rw_analyzer_url">API Base URL</label>
-                    <input type="text" id="rw_analyzer_url" class="rw-input rw-mono" placeholder="https://api.example.com/v1" />
-                  </div>
-                  <div class="rw-field">
-                    <label for="rw_analyzer_key">API Key</label>
-                    <div class="rw-input-group">
-                      <input type="password" id="rw_analyzer_key" class="rw-input rw-mono" placeholder="sk-..." />
-                      <button type="button" class="rw-icon-btn" id="rw_analyzer_key_vis" title="显示/隐藏密钥">${ICONS.eye}</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="rw-grid-2">
-                  <div class="rw-field">
-                    <label for="rw_analyzer_model">模型名称</label>
-                    <div class="rw-input-group">
-                      <input type="text" id="rw_analyzer_model" class="rw-input rw-mono" list="rw_analyzer_model_datalist" placeholder="输入或拉取模型" />
-                      <datalist id="rw_analyzer_model_datalist"></datalist>
-                      <button type="button" class="rw-btn rw-btn-sm" id="rw_analyzer_fetch_btn">拉取模型</button>
-                    </div>
-                  </div>
-                  <div class="rw-field">
-                    <label for="rw_analyzer_temp">温度</label>
-                    <input type="number" id="rw_analyzer_temp" class="rw-input" min="0" max="2" step="0.05" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+          </section></section>
 
           <!-- TAB 3: 版本对比与 AI 审析 -->
           <section class="rw-page" data-page="diff">
