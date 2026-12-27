@@ -339,6 +339,9 @@ function renderWorkbenchMarkup() {
 
             <!-- 阶段 1: 独立审稿模型 -->
             <div class="rw-card" id="rw_critic_card">
+              <div class="rw-easy-banner rw-easy-only">
+                <span><b>奶人指引：</b>双模型第 1 步 · 选好用来「挑错审稿」的模型并点右侧测试连通，其余审稿参数已自动优化。</span>
+              </div>
               <div class="rw-card-head">
                 <div>
                   <div class="rw-card-title">审稿模型（挑毛病）</div>
@@ -575,6 +578,12 @@ function renderWorkbenchMarkup() {
                 <div class="rw-inj-list" id="rw_rwprompt_list"></div>
               </div>
             </div>
+
+            <div class="rw-easy-banner rw-easy-only">
+              <span>API 配置完直接就能开写啦！留空「重写专用连接配置」默认沿用主对话模型，也可切到「自定义 OpenAI 兼容 API」直接填写 URL/Key。</span>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_back_home_btn">返回极简主页 →</button>
+              </div>
             </div>
 
             <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 -->
@@ -664,6 +673,12 @@ function renderWorkbenchMarkup() {
 
           <!-- TAB 3: 版本对比与 AI 审析 -->
           <section class="rw-page" data-page="diff">
+            <div class="rw-easy-banner rw-easy-only">
+              <span>当前处于「奶人模式」，为你展示初稿与重写版的逐字对比。想用 AI 盲审评析可切到高手模式。</span>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-sm" id="rw_easy_diff_back_btn">返回极简主页</button>
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_diff_pro_btn">切到高手模式</button>
+              </div>
             </div>
             <div class="rw-card">
               <div class="rw-row-between">
