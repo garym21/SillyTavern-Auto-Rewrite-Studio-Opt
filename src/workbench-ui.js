@@ -276,6 +276,16 @@ function renderWorkbenchMarkup() {
                   </select>
                 </div>
               </div>
+              <div style="display:flex; gap:12px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+                <span class="rw-stat-label">分析模型</span>
+                <select id="rw_stat_analyzer_sel" class="rw-select" style="flex:1; min-width:120px;">
+                  <option value="same_as_critic">跟随审稿模型</option>
+                  <option value="same_as_main">当前主 API</option>
+                  <option value="connection_profile">酒馆连接配置</option>
+                  <option value="custom_openai">自定义 API</option>
+                </select>
+                <button type="button" class="rw-btn rw-btn-sm" id="rw_analyzer_test_btn2">测试连通</button>
+              </div>
               <div class="rw-card-desc" id="rw_ov_status_line">状态：等待下一次生成</div>
               <div class="rw-row" id="rw_ov_compat_pills"></div>
             </div>
@@ -1281,6 +1291,9 @@ export function createWorkbenchUI({
         if (statCriticSel) { statCriticSel.value = cfg.critic?.apiMode || 'same_as_main'; statCriticSel.style.opacity = isDual ? '' : '0.5'; }
         const statRewriterSel = q('rw_stat_rewriter_sel');
         if (statRewriterSel) statRewriterSel.value = cfg.rewriterApiMode || 'connection_profile';
+
+        const statAnalyzerSel = q('rw_stat_analyzer_sel');
+        if (statAnalyzerSel) statAnalyzerSel.value = cfg.analyzer?.apiMode || 'same_as_critic';
 
         const statusLine = q('rw_ov_status_line');
         if (statusLine) statusLine.textContent = `当前状态：${v.status}`;
@@ -2665,6 +2678,10 @@ export function createWorkbenchUI({
         });
         on('rw_stat_rewriter_sel', 'change', e => {
             getSettings().rewriterApiMode = e.target.value; saveSettings(); sync(); refresh();
+        });
+        on('rw_stat_analyzer_sel', 'change', e => {
+            if (!getSettings().analyzer) getSettings().analyzer = {};
+            getSettings().analyzer.apiMode = e.target.value; saveSettings(); sync(); refresh();
         });
 
         // Critic config bindings
