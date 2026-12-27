@@ -415,7 +415,11 @@ function renderWorkbenchMarkup() {
                 </div>
               </div>
 
-              <div class="rw-pro-only" style="display:flex; flex-direction:column; gap:12px;">
+              ${makeSwitchRow('rw_critic_review_confirm', '审稿完成后先弹窗确认，再发给重写模型', '开启后可审阅、删改独立审稿模型给出的批注，确认满意再开始写新正文')}
+
+              <details class="rw-details">
+                <summary><span>高级参数（前文轮数 · 超时 · 上下文包含 · 交接模板 · 剥离标签）</span></summary>
+                <div class="rw-pro-only" style="display:flex; flex-direction:column; gap:12px;">
               <div class="rw-grid-2">
                 <div class="rw-field">
                   <label for="rw_critic_turns">审稿前文参考轮数（不含本轮玩家输入，本轮必发）</label>
@@ -449,7 +453,6 @@ function renderWorkbenchMarkup() {
               </div>
 
               ${makeSwitchRow('rw_critic_cache', '自动保存独立审稿意见（阶段 2 失败 / 429 可免重审重试）', '阶段 1 审稿完成后自动持久化暂存；阶段 2 重写报错或换模型时，可一键跳过第一轮直接重试')}
-              ${makeSwitchRow('rw_critic_review_confirm', '审稿完成后先弹窗确认，再发给重写模型', '开启后可审阅、删改独立审稿模型给出的批注，确认满意再开始写新正文')}
               ${makeSwitchRow('rw_critic_inc_card', '审稿时附带角色卡与玩家人设摘要', '帮助审稿模型判断人物是否 OOC 或违背设定')}
               ${makeSwitchRow('rw_critic_inc_world', '审稿时附带当前激活世界书条目（蓝灯 + 命中绿灯）', '防止审稿模型误判世界观设定与剧情前提')}
               ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（柏宝书 / 千千结 / 数据库）', '自动读取 STBaiBaiBook、qqj_v3、AutoCardUpdaterAPI 公开只读记忆与召回')}
@@ -485,6 +488,7 @@ function renderWorkbenchMarkup() {
                 </div>
               </details>
               </div>
+              </details>
             </div>
 
             <!-- 阶段 2: 重写执行模型 -->
