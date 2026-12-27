@@ -322,30 +322,27 @@ function renderWorkbenchMarkup() {
               <div class="rw-mode-grid">
                 <button type="button" class="rw-mode-card" id="rw_mode_unified" data-mode="unified">
                   <div class="rw-mode-head">
-                    <span class="rw-mode-name">一体化模式（原版）</span>
+                    <span class="rw-mode-name">一体化（单模型直改）</span>
                     <span class="rw-pill">单次请求</span>
                   </div>
-                  <div class="rw-mode-desc">直接把修改意见发给重写模型，由重写模型先输出分析再写新正文。速度快、省额度。</div>
+                  <div class="rw-mode-desc">一个模型搞定：直接按修改意见重写。快、省额度。</div>
                 </button>
                 <button type="button" class="rw-mode-card" id="rw_mode_dual" data-mode="dual">
                   <div class="rw-mode-head">
-                    <span class="rw-mode-name">双模型分离模式（独立审稿）</span>
+                    <span class="rw-mode-name">双模型（先审稿再重写）</span>
                     <span class="rw-pill rw-pill-accent">强审强写</span>
                   </div>
-                  <div class="rw-mode-desc">阶段 1 用擅长逻辑分析的独立审稿模型逐句挑刺出修改单；阶段 2 交给擅长文笔的重写模型专注写正文。</div>
+                  <div class="rw-mode-desc">先用审稿模型挑毛病出修改单，再用重写模型按修改单写正文。审得更准、写得更好。</div>
                 </button>
               </div>
             </div>
 
             <!-- 阶段 1: 独立审稿模型 -->
             <div class="rw-card" id="rw_critic_card">
-              <div class="rw-easy-banner rw-easy-only">
-                <span><b>奶人指引：</b>双模型第 1 步 · 选好用来「挑错审稿」的模型并点右侧测试连通，其余审稿参数已自动优化。</span>
-              </div>
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">阶段 1 · 独立审稿模型（Critic）</div>
-                  <div class="rw-card-desc">在双模型分离模式下，此模型负责阅读前文、角色卡与初稿，输出具体修改清单。不污染主对话。</div>
+                  <div class="rw-card-title">审稿模型（挑毛病）</div>
+                  <div class="rw-card-desc">读前文和初稿，输出具体修改清单。不污染主聊天记录。</div>
                 </div>
                 <div class="rw-row">
                   <button type="button" class="rw-btn rw-btn-sm rw-pro-only" id="rw_critic_budget_btn">预览审稿输入体量（零消耗）</button>
@@ -411,11 +408,11 @@ function renderWorkbenchMarkup() {
               <div class="rw-pro-only" style="display:flex; flex-direction:column; gap:12px;">
               <div class="rw-grid-2">
                 <div class="rw-field">
-                  <label for="rw_critic_turns">审稿前文参考轮数（不含本轮玩家输入，本轮必发）</label>
+                  <label for="rw_critic_turns">审稿时看几轮前文</label>
                   <input type="number" id="rw_critic_turns" class="rw-input" min="0" max="30" />
                 </div>
                 <div class="rw-field">
-                  <label for="rw_critic_max_input">审稿输入上下文字符上限（0 = 不截断全文直发）</label>
+                  <label for="rw_critic_max_input">审稿输入上限（0=不截断）</label>
                   <input type="number" id="rw_critic_max_input" class="rw-input" min="0" max="500000" step="2000" placeholder="0 表示不截断，推荐大窗口模型填 0" />
                 </div>
               </div>
@@ -433,21 +430,21 @@ function renderWorkbenchMarkup() {
               </div>
 
               <div class="rw-field">
-                <label for="rw_critic_draft_delivery">阶段 2 · 初稿原文与玩家输入如何交给重写模型</label>
+                <label for="rw_critic_draft_delivery">初稿怎么交给重写模型</label>
                 <select id="rw_critic_draft_delivery" class="rw-select">
-                  <option value="in_chat">原生对话插入（推荐：前文+本轮玩家输入 → assistant 初稿原文 → user 审稿意见）</option>
-                  <option value="both">双保险（既插入 assistant 初稿消息，又在审稿指令中内嵌原文与玩家输入）</option>
-                  <option value="inline_text">仅内嵌到交接文本（适合会重排或屏蔽 IN_CHAT 助手消息的特殊预设）</option>
+                  <option value="in_chat">原生插入（推荐）</option>
+                  <option value="both">双保险（插入+内嵌）</option>
+                  <option value="inline_text">仅内嵌文本（特殊预设用）</option>
                 </select>
               </div>
 
-              ${makeSwitchRow('rw_critic_cache', '自动保存独立审稿意见（阶段 2 失败 / 429 可免重审重试）', '阶段 1 审稿完成后自动持久化暂存；阶段 2 重写报错或换模型时，可一键跳过第一轮直接重试')}
-              ${makeSwitchRow('rw_critic_review_confirm', '审稿完成后先弹窗确认，再发给重写模型', '开启后可审阅、删改独立审稿模型给出的批注，确认满意再开始写新正文')}
-              ${makeSwitchRow('rw_critic_inc_card', '审稿时附带角色卡与玩家人设摘要', '帮助审稿模型判断人物是否 OOC 或违背设定')}
-              ${makeSwitchRow('rw_critic_inc_world', '审稿时附带当前激活世界书条目（蓝灯 + 命中绿灯）', '防止审稿模型误判世界观设定与剧情前提')}
-              ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（数据库）', '自动读取 AutoCardUpdaterAPI 公开只读记忆与召回')}
-              ${makeSwitchRow('rw_critic_inc_mvu', '审稿时附带当前 MVU 状态变量（stat_data）', '让审稿模型核对数值/好感/物品一致性；变量更新块仍由重写模型负责维护')}
-              ${makeSwitchRow('rw_critic_inc_base', '传递给重写模型时额外附上原始修改意见全文', '默认关闭：只传审稿模型浓缩后的具体批注，避免上下文过长')}
+              ${makeSwitchRow('rw_critic_cache', '自动保存审稿意见', '审稿完自动暂存。重写失败时可直接复用，不用重审。')}
+              ${makeSwitchRow('rw_critic_review_confirm', '审稿完先弹给你看/改', '审稿完先弹窗给你看/改，确认后再重写。想全自动就关。')}
+              ${makeSwitchRow('rw_critic_inc_card', '审稿时带角色卡', '帮审稿模型判断人物是否走样。')}
+              ${makeSwitchRow('rw_critic_inc_world', '审稿时带世界书', '防止审稿模型误判设定。')}
+              ${makeSwitchRow('rw_critic_inc_memory', '审稿时带外部记忆', '自动读取数据库记忆。')}
+              ${makeSwitchRow('rw_critic_inc_mvu', '审稿时带 MVU 变量', '让审稿模型核对数值/好感一致性。')}
+              ${makeSwitchRow('rw_critic_inc_base', '给重写模型附上原始修改意见', '默认关：只传审稿批注，不传原文意见，省上下文。')}
 
               <div class="rw-field">
                 <label for="rw_prose_strip_tags">自定义剥离标签（审稿 + 版本对比都生效）</label>
@@ -484,8 +481,8 @@ function renderWorkbenchMarkup() {
             <div class="rw-card">
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">阶段 2 · 重写执行模型（Rewriter）</div>
-                  <div class="rw-card-desc">用于实际生成重写后正文（一体化模式也使用此路由）。留空则沿用首轮对话连接与模型，也可直接填写自定义 OpenAI 兼容 API。</div>
+                  <div class="rw-card-title">重写模型（写正文）</div>
+                  <div class="rw-card-desc">实际写新正文的模型。留空 = 用你当前聊天的模型。</div>
                 </div>
                 <div class="rw-row">
                   <button type="button" class="rw-btn rw-btn-sm" id="rw_rewriter_refresh_btn">刷新可用模型</button>
@@ -495,17 +492,17 @@ function renderWorkbenchMarkup() {
               <div class="rw-field">
                 <label for="rw_rewriter_api_mode">重写模型通道</label>
                 <select id="rw_rewriter_api_mode" class="rw-select">
-                  <option value="connection_profile">沿用主对话 / 酒馆连接配置（Connection Profile · 默认）</option>
-                  <option value="custom_openai">自定义 OpenAI 兼容 API（直接填 URL / Key，无需先配酒馆插头）</option>
+                  <option value="connection_profile">沿用当前主对话（默认）</option>
+                  <option value="custom_openai">自定义 OpenAI 兼容 API（填 URL/Key）</option>
                 </select>
               </div>
               <div class="rw-grid-2" id="rw_rewriter_profile_wrap">
                 <div class="rw-field">
-                  <label for="rw_rewriter_profile">重写专用连接配置（聊天补全）</label>
+                  <label for="rw_rewriter_profile">连接配置</label>
                   <select id="rw_rewriter_profile" class="rw-select"></select>
                 </div>
                 <div class="rw-field">
-                  <label for="rw_rewriter_model">重写专用模型型号（留空沿用配置默认）</label>
+                  <label for="rw_rewriter_model">模型（留空用默认）</label>
                   <input type="text" id="rw_rewriter_model" class="rw-input rw-mono" list="rw_rewriter_model_list" placeholder="留空表示使用所选配置的默认模型" />
                   <datalist id="rw_rewriter_model_list"></datalist>
                 </div>
@@ -549,7 +546,7 @@ function renderWorkbenchMarkup() {
                 </div>
               </div>
               <div class="rw-field">
-                <label for="rw_rewriter_preset">重写专用「对话补全预设」（留空沿用正文当前预设）</label>
+                <label for="rw_rewriter_preset">重写预设（留空用当前预设）</label>
                 <select id="rw_rewriter_preset" class="rw-select"></select>
               </div>
               <div class="rw-pro-only">
@@ -561,39 +558,31 @@ function renderWorkbenchMarkup() {
               <div class="rw-inj-section rw-pro-only">
                 <div class="rw-row-between">
                   <div>
-                    <div class="rw-card-title" style="font-size:14px;">正文模型额外注入提示词（仅重写阶段临时生效）</div>
-                    <div class="rw-card-desc" id="rw_rwprompt_status_desc">默认关闭，保持原版发包 100% 不变；开启后仅在执行正文重写时临时注入，绝不污染首轮正常对话。</div>
+                    <div class="rw-card-title" style="font-size:14px;">重写时额外注入提示词</div>
+                    <div class="rw-card-desc" id="rw_rwprompt_status_desc">默认关。开启后只在重写时临时加提示词，不影响正常聊天。</div>
                   </div>
                   <span class="rw-pill" id="rw_rwprompt_status_pill">未开启</span>
                 </div>
 
-                ${makeSwitchRow('rw_rwprompt_enabled', '启用重写专用额外注入提示词', '仅在正文重写发包时临时注入（支持最末尾追加压制原预设思维链、对话内按深度注入或主提示词前后注入），结束后自动清除')}
-                ${makeSwitchRow('rw_rwprompt_strip_prefill', '移除原预设末尾 assistant 预填（防强行拉起原思维链）', '仅在上方总开关开启且重写发包时生效：自动剥离原预设尾部自带的 assistant 引导头（如 <thinking> / 草稿本预填）')}
+                ${makeSwitchRow('rw_rwprompt_enabled', '启用额外注入', '重写时临时加提示词，重写完自动清除。')}
+                ${makeSwitchRow('rw_rwprompt_strip_prefill', '移除原预设尾部预填', '开了总开关才生效：剥掉预设尾部的 assistant 预填。装了尾部保险脚本就保持关。')}
 
                 <div class="rw-row">
-                  <button type="button" class="rw-btn rw-btn-sm" id="rw_rwprompt_tpl_skip_cot">+ 跳过原预设思维链</button>
-                  <button type="button" class="rw-btn rw-btn-sm" id="rw_rwprompt_tpl_skip_mvu">+ 跳过思维链(保留MVU)</button>
-                  <button type="button" class="rw-btn rw-btn-sm" id="rw_rwprompt_tpl_dual_prose">+ 双模型纯正文直出</button>
+                  <button type="button" class="rw-btn rw-btn-sm" id="rw_rwprompt_tpl_skip_cot">+ 跳过思维链（直出正文）</button>
                   <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_rwprompt_add_blank">+ 空白自定义条目</button>
                 </div>
 
                 <div class="rw-inj-list" id="rw_rwprompt_list"></div>
               </div>
             </div>
-
-            <div class="rw-easy-banner rw-easy-only">
-              <span>API 配置完直接就能开写啦！留空「重写专用连接配置」默认沿用主对话模型，也可切到「自定义 OpenAI 兼容 API」直接填写 URL/Key。</span>
-              <div class="rw-row">
-                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_back_home_btn">返回极简主页 →</button>
-              </div>
             </div>
 
             <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 -->
             <div class="rw-card rw-pro-only">
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">重写后置联动（初稿跳过 · 重写完再触发）</div>
-                  <div class="rw-card-desc">避免 MVU 额外模型解析或数据库插件在初版正文和重写正文上各跑一次；按需开启，未启用相关插件时自动待机。</div>
+                  <div class="rw-card-title">重写后置联动（初稿跳过，重写完再跑）</div>
+                  <div class="rw-card-desc">避免插件在初稿和重写稿上各跑一次。按需开，没装相关插件自动待机。</div>
                 </div>
               </div>
 
@@ -621,8 +610,8 @@ function renderWorkbenchMarkup() {
             <div class="rw-card rw-pro-only">
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">AI 版本对比 & 提示词优化模型（Analyzer）</div>
-                  <div class="rw-card-desc">用于「版本对比 AI 评析」与「提示词迭代工坊」。默认直接跟随独立审稿模型配置。</div>
+                  <div class="rw-card-title">分析模型（版本对比/提示词优化用）</div>
+                  <div class="rw-card-desc">版本对比的 AI 评析和提示词优化用这个。默认跟审稿模型一样。</div>
                 </div>
                 <button type="button" class="rw-btn rw-btn-sm" id="rw_analyzer_test_btn">测试分析模型连通</button>
               </div>
@@ -675,12 +664,6 @@ function renderWorkbenchMarkup() {
 
           <!-- TAB 3: 版本对比与 AI 审析 -->
           <section class="rw-page" data-page="diff">
-            <div class="rw-easy-banner rw-easy-only">
-              <span>当前处于「奶人模式」，为你展示初稿与重写版的逐字对比。想用 AI 盲审评析可切到高手模式。</span>
-              <div class="rw-row">
-                <button type="button" class="rw-btn rw-btn-sm" id="rw_easy_diff_back_btn">返回极简主页</button>
-                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_diff_pro_btn">切到高手模式</button>
-              </div>
             </div>
             <div class="rw-card">
               <div class="rw-row-between">
