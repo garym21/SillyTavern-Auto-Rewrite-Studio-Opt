@@ -254,16 +254,26 @@ function renderWorkbenchMarkup() {
             <div class="rw-card rw-pro-only">
               <div class="rw-grid-3">
                 <div class="rw-stat-box">
-                  <span class="rw-stat-label">当前流水线模式</span>
-                  <span class="rw-stat-value" id="rw_stat_mode">-</span>
+                  <span class="rw-stat-label">流水线模式</span>
+                  <select id="rw_stat_mode_sel" class="rw-select" style="margin-top:4px;">
+                    <option value="unified">一体化</option>
+                    <option value="dual">双模型</option>
+                  </select>
                 </div>
                 <div class="rw-stat-box">
                   <span class="rw-stat-label">审稿模型</span>
-                  <span class="rw-stat-value" id="rw_stat_critic">-</span>
+                  <select id="rw_stat_critic_sel" class="rw-select" style="margin-top:4px;">
+                    <option value="same_as_main">当前主 API</option>
+                    <option value="connection_profile">酒馆连接配置</option>
+                    <option value="custom_openai">自定义 API</option>
+                  </select>
                 </div>
                 <div class="rw-stat-box">
                   <span class="rw-stat-label">重写模型</span>
-                  <span class="rw-stat-value" id="rw_stat_rewriter">-</span>
+                  <select id="rw_stat_rewriter_sel" class="rw-select" style="margin-top:4px;">
+                    <option value="connection_profile">沿用当前主对话</option>
+                    <option value="custom_openai">自定义 API</option>
+                  </select>
                 </div>
               </div>
               <div class="rw-card-desc" id="rw_ov_status_line">状态：等待下一次生成</div>
@@ -1289,15 +1299,12 @@ export function createWorkbenchUI({
         const presetRoute = getPresetRouting?.() || { label: '沿用正文当前预设', selected: '', missing: false, active: false, error: '' };
         const isDual = cfg.pipelineMode === 'dual';
 
-        const statMode = q('rw_stat_mode');
-        if (statMode) statMode.textContent = isDual ? '双模型分离（独立审稿 → 重写）' : '一体化模式（单模型直改）';
-        const statCritic = q('rw_stat_critic');
-        if (statCritic) statCritic.textContent = isDual ? describeAuxConfig(cfg.critic) : '未启用（当前为一体化模式）';
-        const statRewriter = q('rw_stat_rewriter');
-        if (statRewriter) {
-            const modelPart = route.error || `${route.label} · ${route.model || '默认模型'}`;
-            statRewriter.textContent = presetRoute.selected ? `${modelPart} ｜ 预设：${presetRoute.label}` : modelPart;
-        }
+        const statModeSel = q('rw_stat_mode_sel');
+        if (statModeSel) statModeSel.value = isDual ? 'dual' : 'unified';
+        const statCriticSel = q('rw_stat_critic_sel');
+        if (statCriticSel) { statCriticSel.value = cfg.critic?.apiMode || 'same_as_main'; statCriticSel.style.opacity = isDual ? '' : '0.5'; }
+        const statRewriterSel = q('rw_stat_rewriter_sel');
+        if (statRewriterSel) statRewriterSel.value = cfg.rewriterApiMode || 'connection_profile';
 
         const statusLine = q('rw_ov_status_line');
         if (statusLine) statusLine.textContent = `当前状态：${v.status}`;
@@ -2684,6 +2691,19 @@ export function createWorkbenchUI({
                 refresh();
             });
         }
+
+        // 概览页3个下拉选择绑定
+        on('rw_stat_mode_sel', 'change', e => {
+            const cfg = getSettings();
+            cfg.pipelineMode = e.target.value === 'dual' ? 'dual' : 'unified';
+            saveSettings(); sync(); renderOverview(); refresh();
+        });
+        on('rw_stat_critic_sel', 'change', e => {
+            getSettings().critic.apiMode = e.target.value; saveSettings(); sync(); refresh();
+        });
+        on('rw_stat_rewriter_sel', 'change', e => {
+            getSettings().rewriterApiMode = e.target.value; saveSettings(); sync(); refresh();
+        });
 
         // Critic config bindings
         on('rw_critic_api_mode', 'change', e => {
