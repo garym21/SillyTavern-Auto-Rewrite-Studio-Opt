@@ -314,31 +314,7 @@ function renderWorkbenchMarkup() {
           </section>
 
           <!-- TAB 2: 流水线与模型 -->
-          <section class="rw-page" data-page="models">
-            <div class="rw-card">
-              <div class="rw-card-head">
-                <div>
-                  <div class="rw-card-title">重写流水线模式</div>
-                  <div class="rw-card-desc">选择由单模型一步到位，或拆分“独立审稿模型出批注 → 重写模型写正文”两阶段协作。</div>
-                </div>
-              </div>
-              <div class="rw-mode-grid">
-                <button type="button" class="rw-mode-card" id="rw_mode_unified" data-mode="unified">
-                  <div class="rw-mode-head">
-                    <span class="rw-mode-name">一体化（单模型直改）</span>
-                    <span class="rw-pill">单次请求</span>
-                  </div>
-                  <div class="rw-mode-desc">一个模型搞定：直接按修改意见重写。快、省额度。</div>
-                </button>
-                <button type="button" class="rw-mode-card" id="rw_mode_dual" data-mode="dual">
-                  <div class="rw-mode-head">
-                    <span class="rw-mode-name">双模型（先审稿再重写）</span>
-                    <span class="rw-pill rw-pill-accent">强审强写</span>
-                  </div>
-                  <div class="rw-mode-desc">先用审稿模型挑毛病出修改单，再用重写模型按修改单写正文。审得更准、写得更好。</div>
-                </button>
-              </div>
-            </div>
+          <section class=”rw-page” data-page=”models”>
 
             <!-- 阶段 1: 独立审稿模型 -->
             <div class="rw-card" id="rw_critic_card">
@@ -1564,8 +1540,6 @@ export function createWorkbenchUI({
         const cfg = getSettings();
         const isDual = cfg.pipelineMode === 'dual';
         const isEasy = normalizeExperienceMode(cfg.ui?.experienceMode) === 'easy';
-        q('rw_mode_unified')?.classList.toggle('is-selected', !isDual);
-        q('rw_mode_dual')?.classList.toggle('is-selected', isDual);
         const criticCard = q('rw_critic_card');
         if (criticCard) criticCard.style.display = (isEasy && !isDual) ? 'none' : '';
 
@@ -2679,18 +2653,6 @@ export function createWorkbenchUI({
             onClearSavedCritique?.();
             globalThis.toastr?.info('已清除当前暂存的审稿意见。');
         });
-
-        // Mode cards
-        for (const id of ['rw_mode_unified', 'rw_mode_dual']) {
-            on(id, 'click', e => {
-                const mode = e.currentTarget.dataset.mode;
-                getSettings().pipelineMode = mode;
-                saveSettings();
-                sync();
-                renderModelsTab();
-                refresh();
-            });
-        }
 
         // 概览页3个下拉选择绑定
         on('rw_stat_mode_sel', 'change', e => {
