@@ -266,12 +266,6 @@ function renderWorkbenchMarkup() {
                   <span class="rw-stat-value" id="rw_stat_rewriter">-</span>
                 </div>
               </div>
-              <div class="rw-row">
-                <button type="button" class="rw-btn rw-btn-primary" id="rw_ov_rewrite_btn">立即重写最新回复</button>
-                <button type="button" class="rw-btn" id="rw_ov_toggle_mode_btn">切换一体化 / 双模型模式</button>
-                <button type="button" class="rw-btn" id="rw_ov_goto_diff_btn">查看版本逐字对比</button>
-                <button type="button" class="rw-btn" id="rw_ov_goto_lab_btn">打开提示词工坊</button>
-              </div>
               <div class="rw-card-desc" id="rw_ov_status_line">状态：等待下一次生成</div>
               <div class="rw-row" id="rw_ov_compat_pills"></div>
             </div>
@@ -303,7 +297,6 @@ function renderWorkbenchMarkup() {
                   <div class="rw-card-title">当前生效的修改意见组合</div>
                   <div class="rw-card-desc" id="rw_ov_context_desc">按当前写作预设与角色自动匹配生效条目</div>
                 </div>
-                <button type="button" class="rw-btn rw-btn-sm" id="rw_ov_goto_lib_btn">管理意见仓库</button>
               </div>
               <div class="rw-row" id="rw_ov_active_pills"></div>
               <pre class="rw-pre" id="rw_ov_feedback_preview"></pre>
@@ -2716,7 +2709,6 @@ export function createWorkbenchUI({
         // Header & Overview actions
         const triggerRewrite = () => { closeWorkbench(); void onRewrite(); };
         on('rw_head_rewrite_btn', 'click', triggerRewrite);
-        on('rw_ov_rewrite_btn', 'click', triggerRewrite);
         on('rw_easy_rewrite_btn', 'click', triggerRewrite);
         on('rw_easy_reuse_btn', 'click', () => {
             closeWorkbench();
@@ -2797,18 +2789,6 @@ export function createWorkbenchUI({
                 refresh();
             });
         }
-        on('rw_ov_toggle_mode_btn', 'click', () => {
-            const cfg = getSettings();
-            cfg.pipelineMode = cfg.pipelineMode === 'dual' ? 'unified' : 'dual';
-            saveSettings();
-            sync();
-            renderOverview();
-            refresh();
-            globalThis.toastr?.info(`已切换至：${cfg.pipelineMode === 'dual' ? '双模型分离模式（独立审稿 → 重写）' : '一体化重写模式'}`);
-        });
-        on('rw_ov_goto_diff_btn', 'click', () => switchTab('diff'));
-        on('rw_ov_goto_lab_btn', 'click', () => switchTab('promptlab'));
-        on('rw_ov_goto_lib_btn', 'click', () => switchTab('library'));
         on('rw_ov_reuse_btn', 'click', () => {
             closeWorkbench();
             void onReuseCritiqueRewrite?.();
