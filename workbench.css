@@ -1821,7 +1821,6 @@ svg {
   }
 }
 
-/* 控件下方白话说明（精简优化版） */
 .rw-field-hint {
   display: block;
   margin-top: 4px;
@@ -1830,4 +1829,3 @@ svg {
   color: var(--rw-muted, rgba(242, 237, 228, 0.6));
   opacity: 0.85;
 }
-[data-exp='pro'] .rw-field-hint { color: var(--rw-muted, rgba(242, 237, 228, 0.62)); }
