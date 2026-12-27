@@ -2,6 +2,7 @@ import * as core from '../../../../script.js';
 import { getContext } from '../../../extensions.js';
 import { SWIPE_DIRECTION, SWIPE_SOURCE } from '../../../constants.js';
 import { getRegexedString, regex_placement } from '../../regex/engine.js';
+import { extractProse } from './src/diff-engine.js';
 import { REVISION, keyOf } from './revisions.js';
 import { restoreMvu, commitMvu, mergeSwipeVariables, finishMvu, mvuTransaction } from './mvu-compat.js';
 
@@ -108,7 +109,7 @@ export function updateInplacePrompts(job, type = 'swipe') {
     if (job.skipInplaceDraft) {
         delete getContext().extensionPrompts[job.injectionKeys[0]];
     } else {
-        const draft = getRegexedString(job.original.mes, regex_placement.AI_OUTPUT, { isPrompt: true, depth: depth + 1 });
+        const draft = extractProse(getRegexedString(job.original.mes, regex_placement.AI_OUTPUT, { isPrompt: true, depth: depth + 1 }), { stripAnalysis: true }).prose;
         // Native CC in-chat injection visits newest first (user, assistant), then
         // inserts at the start of chatHistory: assistant draft -> user feedback.
         getContext().setExtensionPrompt(job.injectionKeys[0], draft, core.extension_prompt_types.IN_CHAT,
