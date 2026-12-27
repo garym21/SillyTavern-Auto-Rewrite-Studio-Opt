@@ -46,6 +46,7 @@ import {
 import { createPresetRouting } from './src/preset-routing.js';
 import { createRewriterRouting, normalizeRewriterCustomApi } from './src/rewriter-custom-routing.js';
 import { describeAuxConfig } from './src/aux-api.js';
+import { setExtraStripTags } from './src/diff-engine.js';
 import { normalizeChatBarMode } from './src/ui-helpers.js';
 import {
     DEFAULT_FEEDBACK,
@@ -221,6 +222,11 @@ export function normalizeSettings(raw) {
     }
     if (target.critic.timeoutSec === 120) { target.critic.timeoutSec = 400; changed = true; }
     if (target.critic.maxTokens === 8192) { target.critic.maxTokens = 16384; changed = true; }
+
+    // 自定义剥离标签（审稿 + 版本对比都生效）：逗号/空格/换行分隔的标签名
+    if (typeof target.proseStripTags !== 'string') {
+        target.proseStripTags = ''; changed = true;
+    }
     if (!target.critic.customApi || typeof target.critic.customApi !== 'object') {
         target.critic.customApi = defaultAuxCustomApi(0.5);
         changed = true;
@@ -305,6 +311,14 @@ function settings() {
     const { settings: normalized, changed } = normalizeSettings(all[KEY]);
     all[KEY] = normalized;
     if (changed) getContext().saveSettingsDebounced();
+    // 同步自定义剥离标签给 diff-engine（审稿 + 版本对比共用）
+    try {
+        const tags = String(normalized.proseStripTags || '')
+            .split(/[,，\s]+/)
+            .map(t => t.replace(/[<>/]/g, '').trim())
+            .filter(Boolean);
+        setExtraStripTags(tags);
+    } catch { /* ignore */ }
     return all[KEY];
 }
 

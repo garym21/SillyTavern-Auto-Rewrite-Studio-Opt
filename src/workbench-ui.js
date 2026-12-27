@@ -456,6 +456,12 @@ function renderWorkbenchMarkup() {
               ${makeSwitchRow('rw_critic_inc_mvu', '审稿时附带当前 MVU 状态变量（stat_data）', '让审稿模型核对数值/好感/物品一致性；变量更新块仍由重写模型负责维护')}
               ${makeSwitchRow('rw_critic_inc_base', '传递给重写模型时额外附上原始修改意见全文', '默认关闭：只传审稿模型浓缩后的具体批注，避免上下文过长')}
 
+              <div class="rw-field">
+                <label for="rw_prose_strip_tags">自定义剥离标签（审稿 + 版本对比都生效）</label>
+                <input type="text" id="rw_prose_strip_tags" class="rw-input rw-mono" placeholder="observation, combat_driver, literary_intent" />
+                <small class="rw-field-hint">审稿和版本对比时，从原稿剥掉这些标签块（含内容），只留正文。多个用逗号隔开，可带或不带 &lt;&gt;。换预设后按新预设的标签填。内置已覆盖 thinking/cot/pre/UpdateVariable/observation 等，这里填预设特有的。</small>
+              </div>
+
               <details class="rw-details">
                 <summary>
                   <span>审稿人系统提示词与二阶段交接模板（展开编辑）</span>
@@ -1741,6 +1747,7 @@ export function createWorkbenchUI({
         setVal('rw_critic_common_max', c.maxTokens ?? 8192);
         setVal('rw_critic_common_timeout', c.timeoutSec ?? 120);
         setVal('rw_critic_draft_delivery', c.draftDelivery || 'in_chat');
+        setVal('rw_prose_strip_tags', getSettings().proseStripTags || '');
         setChk('rw_critic_cache', c.cacheCritique !== false);
         setChk('rw_critic_review_confirm', c.reviewBeforeRewrite);
         setChk('rw_critic_inc_card', c.includeCharCard !== false);
@@ -2963,6 +2970,7 @@ export function createWorkbenchUI({
             }
         });
         on('rw_critic_draft_delivery', 'change', e => { getSettings().critic.draftDelivery = e.target.value; saveSettings(); });
+        on('rw_prose_strip_tags', 'input', e => { getSettings().proseStripTags = e.target.value; saveSettings(); });
         on('rw_critic_cache', 'change', e => { getSettings().critic.cacheCritique = e.target.checked; saveSettings(); });
         on('rw_critic_review_confirm', 'change', e => { getSettings().critic.reviewBeforeRewrite = e.target.checked; saveSettings(); });
         on('rw_critic_inc_card', 'change', e => { getSettings().critic.includeCharCard = e.target.checked; saveSettings(); });

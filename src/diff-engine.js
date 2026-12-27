@@ -24,6 +24,17 @@ const ANALYSIS_TAG_PATTERNS = [
     /<status_block\b[^>]*>[\s\S]*?<\/status_block>/gi,
 ];
 
+// 用户自定义剥离标签（来自设置项 proseStripTags），与内置列表叠加生效。
+let _extraStripTags = [];
+export function setExtraStripTags(tags) {
+    _extraStripTags = Array.isArray(tags)
+        ? tags.map(t => String(t ?? '').trim()).filter(Boolean)
+        : [];
+}
+function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
  * Separates story prose from analysis/thinking/variable wrapper tags.
  * Also handles unclosed leading <pre>...</pre> or malformed <pre>...<pre> pairs
@@ -37,6 +48,17 @@ export function extractProse(rawText, { stripAnalysis = true } = {}) {
 
     let working = raw;
     const notes = [];
+
+    // 先剥用户自定义标签（来自设置项），再走内置列表
+    for (const tag of _extraStripTags) {
+        const esc = escapeRegExp(tag);
+        const re = new RegExp(`<${esc}(?![\\w-])[^>]*>[\\s\\S]*?<\\/${esc}(?![\\w-])[^>]*>`, 'gi');
+        working = working.replace(re, match => {
+            const inner = match.replace(/^<[^>]+>|<\/[^>]+>$/g, '').trim();
+            if (inner) notes.push(inner);
+            return '';
+        });
+    }
 
     // Strip properly closed analysis/thinking/variable tags first so <pre>...<pre>...</pre>
     // does not leave orphaned closing tags in prose.
