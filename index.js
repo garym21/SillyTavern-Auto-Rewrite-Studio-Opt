@@ -201,7 +201,7 @@ export function normalizeSettings(raw) {
         maxTokens: 16384,
         maxInputChars: 0,
         timeoutSec: 400,
-        contextTurns: 6,
+        contextTurns: 1,
         includeCharCard: true,
         includeWorldInfo: true,
         includeExternalMemory: true,
