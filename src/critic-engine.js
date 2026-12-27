@@ -157,8 +157,15 @@ export function findTurnUserInput(chat, targetIndex) {
 
 export function detectEcosystemCompat() {
     const mvu = Boolean(globalThis.Mvu);
+    const baibai = Boolean(globalThis.STBaiBaiBook && typeof globalThis.STBaiBaiBook.getSnapshot === 'function');
+    let qqj = false;
+    try {
+        qqj = globalThis.qqj_v3_public_bridge_v1?.getStatus?.()?.status === 'ready';
+    } catch {
+        qqj = false;
+    }
     const acu = Boolean(globalThis.AutoCardUpdaterAPI && typeof globalThis.AutoCardUpdaterAPI.exportTableAsJson === 'function');
-    return { mvu, baibai: false, qqj: false, acu };
+    return { mvu, baibai, qqj, acu };
 }
 
 function collectMvuSummary(ctx, targetIndex, mvuBaseline = null, maxChars = 0) {
@@ -262,6 +269,8 @@ async function collectExternalMemorySummary(ctx, targetIndex, maxChars = 0, { wo
     const sections = [];
     const breakdown = [];
     const skippedExtSlots = [];
+    let excludeBaiBai = false;
+    let excludeQqj = false;
 
     const pushSection = (label, rawText) => {
         const cleaned = stripFrontendNoise(rawText);
@@ -270,7 +279,45 @@ async function collectExternalMemorySummary(ctx, targetIndex, maxChars = 0, { wo
         breakdown.push({ label, chars: cleaned.length });
     };
 
-    // 柏宝书 / 千千结 检测已移除（用户不需要）
+    const qqj = globalThis.qqj_v3_public_bridge_v1;
+    try {
+        if (qqj?.getStatus?.()?.status === 'ready') {
+            excludeQqj = true;
+            let recallText = '';
+            let prequelText = '';
+            if (typeof qqj.getPromptSnapshot === 'function') {
+                const ps = qqj.getPromptSnapshot();
+                if (ps?.status === 'ready') {
+                    recallText = String(ps.recall?.text || '').trim();
+                    prequelText = String(ps.prequel?.text || '').trim();
+                }
+            }
+            if (!prequelText) prequelText = String(ctx?.extensionPrompts?.qqj_v3_prequel_context?.value || '').trim();
+            if (!recallText) recallText = String(ctx?.extensionPrompts?.qqj_v3_recalled_context?.value || '').trim();
+            if (prequelText) pushSection('千千结·前情材料', prequelText);
+            if (recallText) pushSection('千千结·本轮召回与人物状态', recallText);
+        }
+    } catch { /* ignore qqj error */ }
+
+    const bbs = globalThis.STBaiBaiBook;
+    try {
+        if (bbs && typeof bbs.getSnapshot === 'function') {
+            excludeBaiBai = true;
+            if (typeof bbs.getHistory === 'function') {
+                const before = Number.isInteger(targetIndex) ? targetIndex : undefined;
+                const hist = before !== undefined ? bbs.getHistory({ before }) : bbs.getHistory();
+                const histText = String(hist?.relativeText || hist?.text || '').trim();
+                if (histText) pushSection('柏宝书·历史事件概览', histText);
+            }
+            const snapText = formatBaiBaiSnapshotCompact(bbs.getSnapshot(), ctx?.name1 || '主角');
+            if (snapText) {
+                sections.push(snapText);
+                breakdown.push({ label: '柏宝书·当前状态与人物快照', chars: snapText.length });
+            }
+            const recall = String(ctx?.extensionPrompts?.baibai_book_vector_recall?.value || '').trim();
+            if (recall) pushSection('柏宝书·本轮向量召回', recall);
+        }
+    } catch { /* ignore baibai error */ }
 
     const acu = globalThis.AutoCardUpdaterAPI;
     try {
@@ -296,6 +343,8 @@ async function collectExternalMemorySummary(ctx, targetIndex, maxChars = 0, { wo
                 skippedExtSlots.push({ key, chars: entry.value.length, reason: '系统/世界书内置槽' });
                 continue;
             }
+            if (excludeBaiBai && BAIBAI_KEYS.has(key)) continue;
+            if (excludeQqj && QQJ_KEYS.has(key)) continue;
 
             const cleaned = stripFrontendNoise(entry.value);
             if (!cleaned) {

@@ -1,4 +1,4 @@
-﻿import {
+import {
     bindingCatalog,
     bindingContext,
     composedFeedback,
@@ -142,6 +142,10 @@ function renderWorkbenchMarkup() {
           </div>
 
           <div class="rw-head-controls">
+            <div class="rw-exp-switch" id="rw_exp_switch" role="group" aria-label="工作台模式切换" hidden>
+              <button type="button" class="rw-exp-btn" data-exp-mode="easy" title="奶人模式（傻瓜模式）：隐藏高级调参，只需配好 API 即可直接用">奶人模式</button>
+              <button type="button" class="rw-exp-btn is-active" data-exp-mode="pro" title="高手模式：展开全部提示词工坊、修改意见仓库与精细参数">高手模式</button>
+            </div>
             <label class="rw-auto-pill" title="每次新生成回复后自动执行一轮重写">
               <span class="rw-dot" id="rw_auto_dot"></span>
               <span id="rw_auto_text">自动重写</span>
@@ -169,6 +173,149 @@ function renderWorkbenchMarkup() {
       <main class="rw-body">
           <!-- TAB 1: 概览 -->
           <section class="rw-page is-active" data-page="overview">
+            <!-- 奶人模式极简主页 -->
+            <div class="rw-card rw-easy-hero rw-easy-only" id="rw_easy_home_card">
+              <div class="rw-card-head">
+                <div>
+                  <div class="rw-card-title">奶人模式 · 配好 API 就能直接用</div>
+                  <div class="rw-card-desc">修改意见、上下文桥接与变量兼容已全部自动托管，无需复杂调参。</div>
+                </div>
+                <span class="rw-pill rw-pill-ok" id="rw_easy_mode_pill">一体化</span>
+              </div>
+
+              <div class="rw-easy-steps">
+                <div class="rw-easy-step">
+                  <div class="rw-easy-step-head">
+                    <span class="rw-easy-step-title"><span class="rw-easy-num">1</span>选择重写方式</span>
+                    <span class="rw-card-desc" style="margin:0;">新手推荐双模型先挑刺再写；想省额度选一体化</span>
+                  </div>
+                  <div class="rw-mode-grid">
+                    <button type="button" class="rw-mode-card" id="rw_easy_mode_unified" data-easy-pipe="unified">
+                      <div class="rw-mode-head">
+                        <span class="rw-mode-name">一体化（单模型直接改）</span>
+                        <span class="rw-pill">省额度</span>
+                      </div>
+                      <div class="rw-mode-desc">只用 1 个模型直接重写，配好重写模型（或留空用当前主 API）就能用。</div>
+                    </button>
+                    <button type="button" class="rw-mode-card" id="rw_easy_mode_dual" data-easy-pipe="dual">
+                      <div class="rw-mode-head">
+                        <span class="rw-mode-name">双模型（先审稿再重写）</span>
+                        <span class="rw-pill rw-pill-accent">效果更好</span>
+                      </div>
+                      <div class="rw-mode-desc">第 1 个模型专门挑毛病，第 2 个模型专心写文笔。</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="rw-easy-step">
+                  <div class="rw-easy-step-head">
+                    <span class="rw-easy-step-title"><span class="rw-easy-num">2</span>当前模型 / API 状态</span>
+                    <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_goto_api_btn">去配置 API →</button>
+                  </div>
+                  <div class="rw-easy-api-row" id="rw_easy_critic_row">
+                    <span class="rw-easy-api-label">审稿模型（阶段 1 挑错）</span>
+                    <span class="rw-easy-api-val" id="rw_easy_critic_val">-</span>
+                  </div>
+                  <div class="rw-easy-api-row">
+                    <span class="rw-easy-api-label">重写模型（阶段 2 写正文）</span>
+                    <span class="rw-easy-api-val" id="rw_easy_rewriter_val">-</span>
+                  </div>
+                  <div class="rw-easy-api-row">
+                    <span class="rw-easy-api-label">重写对话补全预设</span>
+                    <span class="rw-easy-api-val" id="rw_easy_preset_val">-</span>
+                  </div>
+                </div>
+
+                <div class="rw-easy-step">
+                  <div class="rw-easy-step-head">
+                    <span class="rw-easy-step-title"><span class="rw-easy-num">3</span>常用快捷开关</span>
+                  </div>
+                  ${makeSwitchRow('rw_easy_auto_toggle', '每次生成新回复后自动重写', '打开后无需手动点按钮，每轮回复落楼自动重修一版')}
+                  ${makeSwitchRow('rw_easy_skip_cot_toggle', '重写时跳过原预设思维链 / 草稿本（防重复输出）', '只对重写阶段生效，不影响首轮正常对话；避免重写再吐一遍 <thinking>')}
+                  <div id="rw_easy_so_wrap" style="display:none;">
+                    ${makeSwitchRow('rw_easy_so_toggle', '故事神谕：跳过初稿，仅在重写（二版）出稿时自动诊断', '保持故事神谕勾选「每条新回复自动诊断」即可，出初稿自动静默跳过、不用手动取消，二版落地再诊断一次')}
+                  </div>
+                  <div class="rw-field">
+                    <label for="rw_easy_chat_bar_mode">聊天消息底部工具栏显示</label>
+                    <select id="rw_easy_chat_bar_mode" class="rw-select">
+                      <option value="expanded">完整展开（默认 · 消息底部显示全部重写按钮）</option>
+                      <option value="collapsed">折叠收纳（仅留极简「校」胶囊，点一下展开）</option>
+                      <option value="hidden">完全隐藏（消息底部零占位，从悬浮球 / 扩展菜单进入）</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-primary" id="rw_easy_rewrite_btn">立即重写最新回复</button>
+                <button type="button" class="rw-btn rw-btn-ok" id="rw_easy_reuse_btn" style="display:none;">跳过审稿 · 直接复用上次审稿重写</button>
+                <button type="button" class="rw-btn" id="rw_easy_switch_pro_btn">切到高手模式（全功能）</button>
+              </div>
+              <div class="rw-easy-banner" id="rw_easy_no_feedback_warn" style="display:none; border-color:rgba(240,101,101,0.45); background:var(--rw-danger-soft);">
+                <span>检测到当前一体化模式未启用任何修改意见条目，点击右侧可一键恢复默认规则。</span>
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_restore_feedback_btn">恢复默认修改意见</button>
+              </div>
+              <div class="rw-card-desc" id="rw_easy_status_line">当前状态：等待下一次生成</div>
+            </div>
+
+            <div class="rw-card rw-pro-only">
+              <div class="rw-grid-3">
+                <div class="rw-stat-box">
+                  <span class="rw-stat-label">当前流水线模式</span>
+                  <span class="rw-stat-value" id="rw_stat_mode">-</span>
+                </div>
+                <div class="rw-stat-box">
+                  <span class="rw-stat-label">独立审稿模型（阶段 1）</span>
+                  <span class="rw-stat-value" id="rw_stat_critic">-</span>
+                </div>
+                <div class="rw-stat-box">
+                  <span class="rw-stat-label">重写执行模型（阶段 2）</span>
+                  <span class="rw-stat-value" id="rw_stat_rewriter">-</span>
+                </div>
+              </div>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-primary" id="rw_ov_rewrite_btn">立即重写最新回复</button>
+                <button type="button" class="rw-btn" id="rw_ov_toggle_mode_btn">切换一体化 / 双模型模式</button>
+                <button type="button" class="rw-btn" id="rw_ov_goto_diff_btn">查看版本逐字对比</button>
+                <button type="button" class="rw-btn" id="rw_ov_goto_lab_btn">打开提示词工坊</button>
+              </div>
+              <div class="rw-card-desc" id="rw_ov_status_line">状态：等待下一次生成</div>
+              <div class="rw-row" id="rw_ov_compat_pills"></div>
+            </div>
+
+            <div class="rw-card rw-pro-only" id="rw_ov_saved_critique_card" style="display:none;">
+              <div class="rw-card-head">
+                <div>
+                  <div class="rw-card-title">已暂存的独立审稿意见（免重跑第一轮）</div>
+                  <div class="rw-card-desc" id="rw_ov_saved_critique_desc">阶段 2 遇到 429 / 报错或需要更换重写模型时，可直接复用此审稿意见执行重写。</div>
+                </div>
+                <div class="rw-row" id="rw_ov_saved_critique_pills"></div>
+              </div>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-ok" id="rw_ov_reuse_btn">跳过审稿 · 直接执行阶段 2 重写</button>
+                <button type="button" class="rw-btn rw-btn-sm" id="rw_ov_edit_critique_btn">查看 / 编辑审稿意见</button>
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-danger" id="rw_ov_clear_critique_btn">清除暂存</button>
+              </div>
+              <details class="rw-details">
+                <summary><span>预览已保存的审稿意见</span><span class="rw-pill" id="rw_ov_saved_critique_chars">0 字</span></summary>
+                <div class="rw-details-body">
+                  <pre class="rw-pre" id="rw_ov_saved_critique_preview"></pre>
+                </div>
+              </details>
+            </div>
+
+            <div class="rw-card rw-pro-only">
+              <div class="rw-card-head">
+                <div>
+                  <div class="rw-card-title">当前生效的修改意见组合</div>
+                  <div class="rw-card-desc" id="rw_ov_context_desc">按当前写作预设与角色自动匹配生效条目</div>
+                </div>
+                <button type="button" class="rw-btn rw-btn-sm" id="rw_ov_goto_lib_btn">管理意见仓库</button>
+              </div>
+              <div class="rw-row" id="rw_ov_active_pills"></div>
+              <pre class="rw-pre" id="rw_ov_feedback_preview"></pre>
+            </div>
+          </section>
 
           <!-- TAB 2: 流水线与模型 -->
           <section class="rw-page" data-page="models">
@@ -199,6 +346,9 @@ function renderWorkbenchMarkup() {
 
             <!-- 阶段 1: 独立审稿模型 -->
             <div class="rw-card" id="rw_critic_card">
+              <div class="rw-easy-banner rw-easy-only">
+                <span><b>奶人指引：</b>双模型第 1 步 · 选好用来「挑错审稿」的模型并点右侧测试连通，其余审稿参数已自动优化。</span>
+              </div>
               <div class="rw-card-head">
                 <div>
                   <div class="rw-card-title">阶段 1 · 独立审稿模型（Critic）</div>
@@ -302,7 +452,7 @@ function renderWorkbenchMarkup() {
               ${makeSwitchRow('rw_critic_review_confirm', '审稿完成后先弹窗确认，再发给重写模型', '开启后可审阅、删改独立审稿模型给出的批注，确认满意再开始写新正文')}
               ${makeSwitchRow('rw_critic_inc_card', '审稿时附带角色卡与玩家人设摘要', '帮助审稿模型判断人物是否 OOC 或违背设定')}
               ${makeSwitchRow('rw_critic_inc_world', '审稿时附带当前激活世界书条目（蓝灯 + 命中绿灯）', '防止审稿模型误判世界观设定与剧情前提')}
-              ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（数据库）', '自动读取 AutoCardUpdaterAPI 公开只读记忆与召回')}
+              ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（柏宝书 / 千千结 / 数据库）', '自动读取 STBaiBaiBook、qqj_v3、AutoCardUpdaterAPI 公开只读记忆与召回')}
               ${makeSwitchRow('rw_critic_inc_mvu', '审稿时附带当前 MVU 状态变量（stat_data）', '让审稿模型核对数值/好感/物品一致性；变量更新块仍由重写模型负责维护')}
               ${makeSwitchRow('rw_critic_inc_base', '传递给重写模型时额外附上原始修改意见全文', '默认关闭：只传审稿模型浓缩后的具体批注，避免上下文过长')}
 
@@ -437,6 +587,12 @@ function renderWorkbenchMarkup() {
                 <div class="rw-inj-list" id="rw_rwprompt_list"></div>
               </div>
             </div>
+
+            <div class="rw-easy-banner rw-easy-only">
+              <span>API 配置完直接就能开写啦！留空「重写专用连接配置」默认沿用主对话模型，也可切到「自定义 OpenAI 兼容 API」直接填写 URL/Key。</span>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_back_home_btn">返回极简主页 →</button>
+              </div>
             </div>
 
             <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 / 故事神谕自动诊断 -->
@@ -444,7 +600,7 @@ function renderWorkbenchMarkup() {
               <div class="rw-card-head">
                 <div>
                   <div class="rw-card-title">重写后置联动（初稿跳过 · 重写完再触发）</div>
-                  <div class="rw-card-desc">避免 MVU 额外模型解析、数据库插件自动诊断在初版正文和重写正文上各跑一次；按需开启，未启用相关插件时自动待机。</div>
+                  <div class="rw-card-desc">避免 MVU 额外模型解析、数据库插件或故事神谕自动诊断在初版正文和重写正文上各跑一次；按需开启，未启用相关插件时自动待机。</div>
                 </div>
               </div>
 
@@ -464,6 +620,15 @@ function renderWorkbenchMarkup() {
                 </div>
                 ${makeSwitchRow('rw_defer_db_update', '重写完成后自动触发数据库更新（初版 → 重写 → 数据库填表）', '配合在数据库设置中关闭「自动更新」：初稿落地不重复填表，重写正文落楼后自动静默调用 AutoCardUpdaterAPI.triggerUpdate()')}
                 <div class="rw-card-desc" id="rw_defer_db_status_desc"></div>
+              </div>
+
+              <div class="rw-field" style="padding-top:10px; border-top:1px solid var(--rw-line);">
+                <div class="rw-row-between">
+                  <label>故事神谕（Story Oracle）自动诊断联动</label>
+                  <span class="rw-pill" id="rw_defer_so_status_pill">未开启</span>
+                </div>
+                ${makeSwitchRow('rw_defer_so_diagnose', '仅在重写（二版）出稿时触发故事神谕自动诊断（初稿静默跳过）', '保持故事神谕内勾选「每条新回复自动诊断」不动即可：初稿一版到达时自动静默屏蔽诊断（无需手动取消），待二版重写落楼后精准放行诊断一次')}
+                <div class="rw-card-desc" id="rw_defer_so_status_desc"></div>
               </div>
             </div>
 
@@ -525,6 +690,12 @@ function renderWorkbenchMarkup() {
 
           <!-- TAB 3: 版本对比与 AI 审析 -->
           <section class="rw-page" data-page="diff">
+            <div class="rw-easy-banner rw-easy-only">
+              <span>当前处于「奶人模式」，为你展示初稿与重写版的逐字对比。想用 AI 盲审评析可切到高手模式。</span>
+              <div class="rw-row">
+                <button type="button" class="rw-btn rw-btn-sm" id="rw_easy_diff_back_btn">返回极简主页</button>
+                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_diff_pro_btn">切到高手模式</button>
+              </div>
             </div>
             <div class="rw-card">
               <div class="rw-row-between">
@@ -1296,8 +1467,8 @@ export function createWorkbenchUI({
                     : '故事神谕：已连接');
             const tags = [
                 `<span class="rw-pill ${eco.mvu ? 'rw-pill-ok' : ''}">MVU 变量：${eco.mvu ? '已连接' : '未启用'}</span>`,
-                "",
-                "",
+                `<span class="rw-pill ${eco.baibai ? 'rw-pill-ok' : ''}">柏宝书：${eco.baibai ? '已连接' : '未检测到'}</span>`,
+                `<span class="rw-pill ${eco.qqj ? 'rw-pill-ok' : ''}">千千结：${eco.qqj ? '已连接' : '未检测到'}</span>`,
                 `<span class="rw-pill ${eco.acu ? 'rw-pill-ok' : ''}">数据库：${eco.acu ? '已连接' : '未检测到'}</span>`,
                 `<span class="rw-pill ${soPillTone}">${soPillText}</span>`,
             ];
