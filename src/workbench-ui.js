@@ -142,10 +142,6 @@ function renderWorkbenchMarkup() {
           </div>
 
           <div class="rw-head-controls">
-            <div class="rw-exp-switch" id="rw_exp_switch" role="group" aria-label="工作台模式切换" hidden>
-              <button type="button" class="rw-exp-btn" data-exp-mode="easy" title="奶人模式（傻瓜模式）：隐藏高级调参，只需配好 API 即可直接用">奶人模式</button>
-              <button type="button" class="rw-exp-btn is-active" data-exp-mode="pro" title="高手模式：展开全部提示词工坊、修改意见仓库与精细参数">高手模式</button>
-            </div>
             <label class="rw-auto-pill" title="每次新生成回复后自动执行一轮重写">
               <span class="rw-dot" id="rw_auto_dot"></span>
               <span id="rw_auto_text">自动重写</span>
