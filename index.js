@@ -222,7 +222,7 @@ export function normalizeSettings(raw) {
     }
     // 固定开启的审稿开关（UI已删，值强制保持）
     target.critic.cacheCritique = true;
-    target.critic.reviewBeforeRewrite = true;
+    target.critic.reviewBeforeRewrite = false;
     target.critic.includeCharCard = true;
     target.critic.includeWorldInfo = true;
     target.critic.includeExternalMemory = true;

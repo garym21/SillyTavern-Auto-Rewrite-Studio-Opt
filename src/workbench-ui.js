@@ -1575,19 +1575,7 @@ export function createWorkbenchUI({
         setVal('rw_critic_model', c.customApi?.model || '');
         setVal('rw_critic_effort', c.customApi?.reasoningEffort || '');
         setVal('rw_critic_temp', c.customApi?.temperature ?? 0.5);
-        setVal('rw_critic_turns', c.contextTurns ?? 6);
-        setVal('rw_critic_max_input', c.maxInputChars ?? 0);
-        setVal('rw_critic_common_max', c.maxTokens ?? 8192);
-        setVal('rw_critic_common_timeout', c.timeoutSec ?? 120);
-        setVal('rw_critic_draft_delivery', c.draftDelivery || 'in_chat');
         setVal('rw_prose_strip_tags', getSettings().proseStripTags || '');
-        setChk('rw_critic_cache', c.cacheCritique !== false);
-        setChk('rw_critic_review_confirm', c.reviewBeforeRewrite);
-        setChk('rw_critic_inc_card', c.includeCharCard !== false);
-        setChk('rw_critic_inc_world', c.includeWorldInfo !== false);
-        setChk('rw_critic_inc_memory', c.includeExternalMemory !== false);
-        setChk('rw_critic_inc_mvu', c.includeMvuState !== false);
-        setChk('rw_critic_inc_base', Boolean(c.includeBaseFeedbackInHandoff));
         setVal('rw_critic_sys_prompt', c.systemPrompt || '');
         setVal('rw_critic_handoff', c.handoffTemplate || '');
 
@@ -2729,80 +2717,8 @@ export function createWorkbenchUI({
             getSettings().critic.customApi.reasoningEffort = e.target.value;
             saveSettings();
         });
-        on('rw_critic_turns', 'input', e => { getSettings().critic.contextTurns = Math.max(0, Math.min(30, Number(e.target.value) || 0)); saveSettings(); });
-        on('rw_critic_max_input', 'input', e => { getSettings().critic.maxInputChars = Math.max(0, Math.floor(Number(e.target.value) || 0)); saveSettings(); });
-        on('rw_critic_common_max', 'input', e => {
-            const val = Math.max(256, Math.floor(Number(e.target.value) || 8192));
-            getSettings().critic.maxTokens = val;
-            getSettings().critic.customApi.maxTokens = val;
-            saveSettings();
-        });
-        on('rw_critic_common_timeout', 'input', e => {
-            const val = Math.max(15, Math.floor(Number(e.target.value) || 120));
-            getSettings().critic.timeoutSec = val;
-            getSettings().critic.customApi.timeoutSec = val;
-            saveSettings();
-        });
-        on('rw_critic_budget_btn', 'click', async e => {
-            const btn = e.currentTarget;
-            btn.disabled = true;
-            try {
-                const v = getView();
-                const cfg = getSettings();
-                const feedback = composedFeedback(cfg, undefined, 'dual').text;
-                const info = await inspectCriticPayloadBudget({
-                    draftText: v.reply?.text || '',
-                    targetIndex: v.reply?.index,
-                    baseFeedback: feedback,
-                    criticConfig: cfg.critic,
-                });
-                const rows = info.slots.map(s =>
-                    `<div class="rw-row-between" style="padding:6px 0; border-bottom:1px solid var(--rw-line);"><span>${escapeHtml(s.label)}</span><span class="rw-ver-tag">${s.chars.toLocaleString()} 字</span></div>`,
-                ).join('');
-                const memBreakdownHtml = (info.memoryBreakdown?.length || info.skippedExtSlots?.length)
-                    ? `<details class="rw-details" style="margin-top:8px;">
-                        <summary>
-                          <span>查看「外部记忆」来源明细${info.skippedExtSlots?.length ? `（已自动过滤 ${info.skippedExtSlots.length} 个系统/重复/前端噪声槽）` : ''}</span>
-                          <span class="rw-pill">${(info.memoryBreakdown?.length || 0)} 项注入</span>
-                        </summary>
-                        <div class="rw-details-body">
-                          ${info.memoryBreakdown?.length
-                            ? info.memoryBreakdown.map(m =>
-                                `<div class="rw-row-between" style="padding:4px 0; border-bottom:1px solid var(--rw-line);"><span>${escapeHtml(m.label)}</span><span class="rw-ver-tag">${m.chars.toLocaleString()} 字</span></div>`,
-                              ).join('')
-                            : '<div class="rw-card-desc">当前无外部记忆子项注入。</div>'}
-                          ${info.skippedExtSlots?.length
-                            ? `<div class="rw-card-desc" style="margin-top:6px;">已自动跳过不注入：${info.skippedExtSlots.map(x => `${escapeHtml(x.key)}（${escapeHtml(x.reason)} · ${x.chars.toLocaleString()}字）`).join('；')}</div>`
-                            : ''}
-                        </div>
-                      </details>`
-                    : '';
-                const statusBadge = info.maxInputChars === 0
-                    ? '<span class="rw-pill rw-pill-ok">当前模式：不截断全文直发</span>'
-                    : (info.truncated
-                        ? `<span class="rw-pill rw-pill-danger">已按上限 ${info.maxInputChars.toLocaleString()} 字触发裁剪</span>`
-                        : `<span class="rw-pill rw-pill-ok">未触发截断（上限 ${info.maxInputChars.toLocaleString()} 字）</span>`);
-                openDialog(
-                    '独立审稿模型 · 实际输入体量体检',
-                    `<div class="rw-row">${statusBadge}<span class="rw-pill">合计约 ${info.totalChars.toLocaleString()} 字（估算 ~${info.estTokens.toLocaleString()} Tokens）</span></div>`
-                    + `<div style="margin-top:6px;">${rows}</div>${memBreakdownHtml}`,
-                    [{ label: '关闭', className: 'rw-btn-primary', isCancel: true, onClick: () => closeDialog() }],
-                );
-            } catch (err) {
-                globalThis.toastr?.error(`体检失败：${err.message}`);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-        on('rw_critic_draft_delivery', 'change', e => { getSettings().critic.draftDelivery = e.target.value; saveSettings(); });
+        // 被删字段/开关的 on() 绑定已清理
         on('rw_prose_strip_tags', 'input', e => { getSettings().proseStripTags = e.target.value; saveSettings(); });
-        on('rw_critic_cache', 'change', e => { getSettings().critic.cacheCritique = e.target.checked; saveSettings(); });
-        on('rw_critic_review_confirm', 'change', e => { getSettings().critic.reviewBeforeRewrite = e.target.checked; saveSettings(); });
-        on('rw_critic_inc_card', 'change', e => { getSettings().critic.includeCharCard = e.target.checked; saveSettings(); });
-        on('rw_critic_inc_world', 'change', e => { getSettings().critic.includeWorldInfo = e.target.checked; saveSettings(); });
-        on('rw_critic_inc_memory', 'change', e => { getSettings().critic.includeExternalMemory = e.target.checked; saveSettings(); });
-        on('rw_critic_inc_mvu', 'change', e => { getSettings().critic.includeMvuState = e.target.checked; saveSettings(); });
-        on('rw_critic_inc_base', 'change', e => { getSettings().critic.includeBaseFeedbackInHandoff = e.target.checked; saveSettings(); });
         on('rw_critic_sys_prompt', 'input', e => { getSettings().critic.systemPrompt = e.target.value; saveSettings(); });
         on('rw_critic_handoff', 'input', e => { getSettings().critic.handoffTemplate = e.target.value; saveSettings(); });
         on('rw_critic_reset_sys', 'click', () => {
