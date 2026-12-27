@@ -228,9 +228,6 @@ function renderWorkbenchMarkup() {
                   </div>
                   ${makeSwitchRow('rw_easy_auto_toggle', '每次生成新回复后自动重写', '打开后无需手动点按钮，每轮回复落楼自动重修一版')}
                   ${makeSwitchRow('rw_easy_skip_cot_toggle', '重写时跳过原预设思维链 / 草稿本（防重复输出）', '只对重写阶段生效，不影响首轮正常对话；避免重写再吐一遍 <thinking>')}
-                  <div id="rw_easy_so_wrap" style="display:none;">
-                    ${makeSwitchRow('rw_easy_so_toggle', '故事神谕：跳过初稿，仅在重写（二版）出稿时自动诊断', '保持故事神谕勾选「每条新回复自动诊断」即可，出初稿自动静默跳过、不用手动取消，二版落地再诊断一次')}
-                  </div>
                   <div class="rw-field">
                     <label for="rw_easy_chat_bar_mode">聊天消息底部工具栏显示</label>
                     <select id="rw_easy_chat_bar_mode" class="rw-select">
@@ -448,7 +445,7 @@ function renderWorkbenchMarkup() {
               ${makeSwitchRow('rw_critic_review_confirm', '审稿完成后先弹窗确认，再发给重写模型', '开启后可审阅、删改独立审稿模型给出的批注，确认满意再开始写新正文')}
               ${makeSwitchRow('rw_critic_inc_card', '审稿时附带角色卡与玩家人设摘要', '帮助审稿模型判断人物是否 OOC 或违背设定')}
               ${makeSwitchRow('rw_critic_inc_world', '审稿时附带当前激活世界书条目（蓝灯 + 命中绿灯）', '防止审稿模型误判世界观设定与剧情前提')}
-              ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（柏宝书 / 千千结 / 数据库）', '自动读取 STBaiBaiBook、qqj_v3、AutoCardUpdaterAPI 公开只读记忆与召回')}
+              ${makeSwitchRow('rw_critic_inc_memory', '审稿时桥接外部记忆（数据库）', '自动读取 AutoCardUpdaterAPI 公开只读记忆与召回')}
               ${makeSwitchRow('rw_critic_inc_mvu', '审稿时附带当前 MVU 状态变量（stat_data）', '让审稿模型核对数值/好感/物品一致性；变量更新块仍由重写模型负责维护')}
               ${makeSwitchRow('rw_critic_inc_base', '传递给重写模型时额外附上原始修改意见全文', '默认关闭：只传审稿模型浓缩后的具体批注，避免上下文过长')}
 
@@ -591,12 +588,12 @@ function renderWorkbenchMarkup() {
               </div>
             </div>
 
-            <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 / 故事神谕自动诊断 -->
+            <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 -->
             <div class="rw-card rw-pro-only">
               <div class="rw-card-head">
                 <div>
                   <div class="rw-card-title">重写后置联动（初稿跳过 · 重写完再触发）</div>
-                  <div class="rw-card-desc">避免 MVU 额外模型解析、数据库插件或故事神谕自动诊断在初版正文和重写正文上各跑一次；按需开启，未启用相关插件时自动待机。</div>
+                  <div class="rw-card-desc">避免 MVU 额外模型解析或数据库插件在初版正文和重写正文上各跑一次；按需开启，未启用相关插件时自动待机。</div>
                 </div>
               </div>
 
@@ -618,14 +615,6 @@ function renderWorkbenchMarkup() {
                 <div class="rw-card-desc" id="rw_defer_db_status_desc"></div>
               </div>
 
-              <div class="rw-field" style="padding-top:10px; border-top:1px solid var(--rw-line);">
-                <div class="rw-row-between">
-                  <label>故事神谕（Story Oracle）自动诊断联动</label>
-                  <span class="rw-pill" id="rw_defer_so_status_pill">未开启</span>
-                </div>
-                ${makeSwitchRow('rw_defer_so_diagnose', '仅在重写（二版）出稿时触发故事神谕自动诊断（初稿静默跳过）', '保持故事神谕内勾选「每条新回复自动诊断」不动即可：初稿一版到达时自动静默屏蔽诊断（无需手动取消），待二版重写落楼后精准放行诊断一次')}
-                <div class="rw-card-desc" id="rw_defer_so_status_desc"></div>
-              </div>
             </div>
 
             <!-- AI 对比与提示词优化模型 -->
@@ -1453,20 +1442,9 @@ export function createWorkbenchUI({
         if (compatBox) {
             const eco = detectEcosystemCompat();
             const rwpStatus = summarizeRewriterPromptStatus(cfg, cfg.pipelineMode);
-            const soPillTone = soStatus.loaded
-                ? (cfg.deferStoryOracleDiagnose && soStatus.state === 'need_enable_auto' ? 'rw-pill-danger' : 'rw-pill-ok')
-                : '';
-            const soPillText = !soStatus.loaded
-                ? '故事神谕：未检测到'
-                : (cfg.deferStoryOracleDiagnose
-                    ? (soStatus.state === 'ready' ? '故事神谕：仅二版诊断' : '故事神谕：待开自动诊断')
-                    : '故事神谕：已连接');
             const tags = [
                 `<span class="rw-pill ${eco.mvu ? 'rw-pill-ok' : ''}">MVU 变量：${eco.mvu ? '已连接' : '未启用'}</span>`,
-                `<span class="rw-pill ${eco.baibai ? 'rw-pill-ok' : ''}">柏宝书：${eco.baibai ? '已连接' : '未检测到'}</span>`,
-                `<span class="rw-pill ${eco.qqj ? 'rw-pill-ok' : ''}">千千结：${eco.qqj ? '已连接' : '未检测到'}</span>`,
                 `<span class="rw-pill ${eco.acu ? 'rw-pill-ok' : ''}">数据库：${eco.acu ? '已连接' : '未检测到'}</span>`,
-                `<span class="rw-pill ${soPillTone}">${soPillText}</span>`,
             ];
             if (presetRoute.selected) {
                 const pTone = presetRoute.missing ? 'rw-pill-danger' : (presetRoute.active ? 'rw-pill-ok' : 'rw-pill-info');
