@@ -500,20 +500,10 @@ function renderWorkbenchMarkup() {
                   </div>
                 </div>
               </div>
-            </div>
-                  <span class="rw-pill" id="rw_rwprompt_status_pill">未开启</span>
-                </div>
 
-                ${makeSwitchRow('rw_rwprompt_enabled', '启用额外注入', '重写时临时加提示词，重写完自动清除。')}
-                ${makeSwitchRow('rw_rwprompt_strip_prefill', '移除原预设尾部预填', '开了总开关才生效：剥掉预设尾部的 assistant 预填。装了尾部保险脚本就保持关。')}
 
-                <div class="rw-row">
-                  <button type="button" class="rw-btn rw-btn-sm" id="rw_rwprompt_tpl_skip_cot">+ 跳过思维链（直出正文）</button>
-                  <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_rwprompt_add_blank">+ 空白自定义条目</button>
-                </div>
 
-                <div class="rw-inj-list" id="rw_rwprompt_list"></div>
-              </div>
+
             </div>
 
             <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 -->
@@ -544,7 +534,9 @@ function renderWorkbenchMarkup() {
               </div>
 
             </div>
-          </section></section>
+
+
+                    </section>
 
           <!-- TAB 3: 版本对比与 AI 审析 -->
           <section class="rw-page" data-page="diff">
