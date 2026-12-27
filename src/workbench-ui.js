@@ -1,4 +1,4 @@
-import {
+﻿import {
     bindingCatalog,
     bindingContext,
     composedFeedback,
@@ -332,17 +332,13 @@ function renderWorkbenchMarkup() {
 
             <!-- 阶段 1: 独立审稿模型 -->
             <div class="rw-card" id="rw_critic_card">
-              <div class="rw-easy-banner rw-easy-only">
-                <span><b>奶人指引：</b>双模型第 1 步 · 选好用来「挑错审稿」的模型并点右侧测试连通，其余审稿参数已自动优化。</span>
-              </div>
               <div class="rw-card-head">
                 <div>
                   <div class="rw-card-title">审稿模型（挑毛病）</div>
                   <div class="rw-card-desc">读前文和初稿，输出具体修改清单。不污染主聊天记录。</div>
                 </div>
                 <div class="rw-row">
-                  <button type="button" class="rw-btn rw-btn-sm rw-pro-only" id="rw_critic_budget_btn">预览审稿输入体量（零消耗）</button>
-                  <button type="button" class="rw-btn rw-btn-sm" id="rw_critic_test_btn">测试审稿模型连通</button>
+                  <button type="button" class="rw-btn rw-btn-sm" id="rw_critic_test_btn">测试连通</button>
                 </div>
               </div>
 
@@ -450,13 +446,13 @@ function renderWorkbenchMarkup() {
 
               <details class="rw-details">
                 <summary>
-                  <span>审稿人系统提示词与二阶段交接模板（展开编辑）</span>
+                  <span>审稿系统提示词与交接模板</span>
                   <span class="rw-pill">支持 Prompt Lab 优化</span>
                 </summary>
                 <div class="rw-details-body">
                   <div class="rw-field">
                     <div class="rw-row-between">
-                      <label for="rw_critic_sys_prompt">审稿人系统提示词（Critic System Prompt）</label>
+                      <label for="rw_critic_sys_prompt">审稿系统提示词</label>
                       <button type="button" class="rw-btn rw-btn-sm" id="rw_critic_reset_sys">恢复默认</button>
                     </div>
                     <textarea id="rw_critic_sys_prompt" class="rw-textarea" rows="8"></textarea>
@@ -546,7 +542,7 @@ function renderWorkbenchMarkup() {
                 <select id="rw_rewriter_preset" class="rw-select"></select>
               </div>
               <div class="rw-pro-only">
-                ${makeSwitchRow('rw_rewriter_preset_prompts_only', '仅借用该预设的提示词与排序，保留当前正文采样参数', '默认关闭：重写时完整切换为所选对话补全预设（含提示词 + 温度 / Top P / Max Tokens 等），结束后无感自动还原；开启后：只换提示词与后处理，沿用主对话采样设置')}
+                ${makeSwitchRow('rw_rewriter_preset_prompts_only', '只换提示词，不换采样参数', '默认关：重写时完整切换到所选预设（含提示词+温度等），结束自动还原。开后：只换提示词，保留当前采样参数。')}
               </div>
               <div class="rw-card-desc" id="rw_rewriter_route_hint"></div>
 
@@ -572,18 +568,11 @@ function renderWorkbenchMarkup() {
               </div>
             </div>
 
-            <div class="rw-easy-banner rw-easy-only">
-              <span>API 配置完直接就能开写啦！留空「重写专用连接配置」默认沿用主对话模型，也可切到「自定义 OpenAI 兼容 API」直接填写 URL/Key。</span>
-              <div class="rw-row">
-                <button type="button" class="rw-btn rw-btn-sm rw-btn-primary" id="rw_easy_back_home_btn">返回极简主页 →</button>
-              </div>
-            </div>
-
             <!-- 重写后置联动：MVU 额外模型解析 / 数据库自动更新 -->
             <div class="rw-card rw-pro-only">
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">重写后置联动（初稿跳过，重写完再跑）</div>
+                  <div class="rw-card-title">后置联动</div>
                   <div class="rw-card-desc">避免插件在初稿和重写稿上各跑一次。按需开，没装相关插件自动待机。</div>
                 </div>
               </div>
@@ -612,14 +601,14 @@ function renderWorkbenchMarkup() {
             <div class="rw-card rw-pro-only">
               <div class="rw-card-head">
                 <div>
-                  <div class="rw-card-title">分析模型（版本对比/提示词优化用）</div>
+                  <div class="rw-card-title">分析模型</div>
                   <div class="rw-card-desc">版本对比的 AI 评析和提示词优化用这个。默认跟审稿模型一样。</div>
                 </div>
                 <button type="button" class="rw-btn rw-btn-sm" id="rw_analyzer_test_btn">测试分析模型连通</button>
               </div>
               <div class="rw-grid-2">
                 <div class="rw-field">
-                  <label for="rw_analyzer_api_mode">分析模型通道</label>
+                  <label for="rw_analyzer_api_mode">通道</label>
                   <select id="rw_analyzer_api_mode" class="rw-select">
                     <option value="same_as_critic">跟随独立审稿模型（推荐）</option>
                     <option value="connection_profile">酒馆连接配置（Connection Profile）</option>
