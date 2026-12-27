@@ -319,6 +319,17 @@ function renderWorkbenchMarkup() {
 
           <!-- TAB 2: 流水线与模型 -->
           <section class="rw-page" data-page="models">
+            <div class="rw-status-bar" id="rw_status_bar" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px; margin-bottom:10px; border-radius:8px; border:1px solid var(--rw-line, rgba(255,255,255,0.12)); background:var(--rw-surface, rgba(255,255,255,0.03)); font-size:13px;">
+              <span class="rw-status-item" id="rw_status_mode">一体化</span>
+              <span class="rw-status-sep">·</span>
+              <span class="rw-status-item" id="rw_status_critic">审稿：复用主API</span>
+              <span class="rw-status-sep">·</span>
+              <span class="rw-status-item" id="rw_status_timeout">超时400s</span>
+              <span class="rw-status-sep">·</span>
+              <span class="rw-status-item" id="rw_status_cot">跟随思维链</span>
+              <span class="rw-status-sep">·</span>
+              <span class="rw-status-item" id="rw_status_feedback">意见0条</span>
+            </div>
             <div class="rw-card">
               <div class="rw-card-head">
                 <div>
@@ -608,7 +619,9 @@ function renderWorkbenchMarkup() {
                 </div>
               </div>
 
-              <div class="rw-field">
+              <details class="rw-details">
+                <summary><span>展开配置（MVU / 数据库 / 故事神谕 联动）</span></summary>
+                <div class="rw-details-body" style="display:flex; flex-direction:column; gap:12px;">
                 <div class="rw-row-between">
                   <label>MVU 额外模型解析联动</label>
                   <span class="rw-pill" id="rw_defer_mvu_status_pill">未开启</span>
@@ -634,6 +647,8 @@ function renderWorkbenchMarkup() {
                 ${makeSwitchRow('rw_defer_so_diagnose', '仅在重写（二版）出稿时触发故事神谕自动诊断（初稿静默跳过）', '保持故事神谕内勾选「每条新回复自动诊断」不动即可：初稿一版到达时自动静默屏蔽诊断（无需手动取消），待二版重写落楼后精准放行诊断一次')}
                 <div class="rw-card-desc" id="rw_defer_so_status_desc"></div>
               </div>
+                </div>
+              </details>
             </div>
 
             <!-- AI 对比与提示词优化模型 -->
@@ -1722,6 +1737,26 @@ export function createWorkbenchUI({
         const cfg = getSettings();
         const isDual = cfg.pipelineMode === 'dual';
         const isEasy = normalizeExperienceMode(cfg.ui?.experienceMode) === 'easy';
+
+        // 顶部状态摘要条
+        const sbMode = q('rw_status_mode');
+        if (sbMode) sbMode.textContent = isDual ? '双模型' : '一体化';
+        const sbCritic = q('rw_status_critic');
+        if (sbCritic) {
+            const am = cfg.critic?.apiMode || 'same_as_main';
+            sbCritic.textContent = isDual ? ('审稿：' + (am === 'same_as_main' ? '主API' : am === 'custom_openai' ? '独立API' : '连接配置')) : '—';
+            sbCritic.style.display = isDual ? '' : 'none';
+        }
+        const sbTimeout = q('rw_status_timeout');
+        if (sbTimeout) { sbTimeout.textContent = '超时' + (cfg.critic?.timeoutSec ?? 400) + 's'; sbTimeout.style.display = isDual ? '' : 'none'; }
+        const sbCot = q('rw_status_cot');
+        if (sbCot) sbCot.textContent = cfg.rewriterPrompt?.enabled ? '跳过思维链' : '跟随思维链';
+        const sbFb = q('rw_status_feedback');
+        if (sbFb) {
+            const active = (cfg.feedbackEntries || []).filter(e => e.enabled !== false).length;
+            sbFb.textContent = '意见' + active + '条';
+        }
+
         q('rw_mode_unified')?.classList.toggle('is-selected', !isDual);
         q('rw_mode_dual')?.classList.toggle('is-selected', isDual);
         const criticCard = q('rw_critic_card');
@@ -3834,16 +3869,19 @@ export function createWorkbenchUI({
             </span>
           </div>
           <div class="auto-rewrite-bar-row" data-expanded-row>
-            <button type="button" class="auto-rewrite-btn is-reuse" data-reuse-rewrite hidden title="跳过阶段 1 独立审稿，直接复用已保存的审稿意见执行阶段 2 重写"><i class="fa-solid fa-bolt"></i><span>复用审稿重写</span></button>
             <button type="button" class="auto-rewrite-btn is-primary" data-rewrite><i class="fa-solid fa-pen-nib"></i><span>重写正文</span></button>
-            <button type="button" class="auto-rewrite-btn" data-view-critique hidden title="查看、编辑或清除本楼已保存的独立审稿意见"><i class="fa-solid fa-file-lines"></i><span>审稿单</span></button>
-            <button type="button" class="auto-rewrite-btn" data-quick-toggle title="临时输入本轮即时修改意见"><i class="fa-solid fa-comment-dots"></i><span>即时意见</span><span class="auto-rewrite-quick-dot" data-quick-dot hidden></span></button>
-            <button type="button" class="auto-rewrite-btn" data-jump hidden><i class="fa-solid fa-clock-rotate-left"></i><span>查看原稿</span></button>
             <button type="button" class="auto-rewrite-btn" data-diff hidden title="打开多版本逐字对比与 AI 审析"><i class="fa-solid fa-code-compare"></i><span>对比</span></button>
-            <span class="auto-rewrite-mode-badge" data-mode-badge title="点击进入流水线与模型配置">一体化</span>
             <label class="auto-rewrite-auto-label" title="开启后每轮新回复自动重写"><input type="checkbox" data-auto /><span>自动重写</span></label>
-            <button type="button" class="auto-rewrite-btn" data-studio title="打开正文重写独立工作台"><i class="fa-solid fa-sliders"></i><span>工作台</span></button>
-            <button type="button" class="auto-rewrite-btn auto-rewrite-collapse-btn" data-bar-collapse title="折叠底部工具栏（也可在工作台外观设为完全隐藏）"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i><span>收起</span></button>
+            <span class="auto-rewrite-mode-badge" data-mode-badge title="点击进入重写模型配置">一体化</span>
+            <button type="button" class="auto-rewrite-btn" data-studio title="打开正文重写工作台"><i class="fa-solid fa-sliders"></i><span>工作台</span></button>
+            <button type="button" class="auto-rewrite-btn" data-bar-more title="更多操作"><i class="fa-solid fa-ellipsis"></i><span>更多</span></button>
+            <button type="button" class="auto-rewrite-btn auto-rewrite-collapse-btn" data-bar-collapse title="折叠底部工具栏"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i><span>收起</span></button>
+            <div data-more-menu hidden style="display:flex; gap:6px; flex-wrap:wrap; width:100%; padding-top:4px;">
+              <button type="button" class="auto-rewrite-btn is-reuse" data-reuse-rewrite hidden title="跳过阶段 1 独立审稿，直接复用已保存的审稿意见执行阶段 2 重写"><i class="fa-solid fa-bolt"></i><span>复用审稿重写</span></button>
+              <button type="button" class="auto-rewrite-btn" data-view-critique hidden title="查看、编辑或清除本楼已保存的独立审稿意见"><i class="fa-solid fa-file-lines"></i><span>审稿单</span></button>
+              <button type="button" class="auto-rewrite-btn" data-quick-toggle title="临时输入本轮即时修改意见"><i class="fa-solid fa-comment-dots"></i><span>即时意见</span><span class="auto-rewrite-quick-dot" data-quick-dot hidden></span></button>
+              <button type="button" class="auto-rewrite-btn" data-jump hidden><i class="fa-solid fa-clock-rotate-left"></i><span>查看原稿</span></button>
+            </div>
             <span class="auto-rewrite-meta" data-meta hidden>
               <span class="auto-rewrite-indicator" data-indicator hidden></span>
               <span data-caption></span>
@@ -3866,6 +3904,11 @@ export function createWorkbenchUI({
             tempExpandedFloorKey = currentBarFloorKey(shown);
             renderBar();
         });
+        const moreBtn = root.querySelector('[data-bar-more]');
+        const moreMenu = root.querySelector('[data-more-menu]');
+        if (moreBtn && moreMenu) {
+            moreBtn.addEventListener('click', () => { moreMenu.hidden = !moreMenu.hidden; });
+        }
         root.querySelector('[data-bar-collapse]').addEventListener('click', () => {
             const cfg = getSettings();
             const curMode = normalizeChatBarMode(cfg.ui?.chatBarMode);
