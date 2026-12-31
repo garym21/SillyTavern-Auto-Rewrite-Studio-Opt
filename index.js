@@ -61,6 +61,79 @@ const STUDIO_RUNTIME = Symbol.for('st.auto-rewrite-studio.runtime');
 const LEGACY_RUNTIME = Symbol.for('st.auto-rewrite.standalone');
 const LEGACY_FEEDBACK_SIGNATURE = '先谈谈你的分析，1500字左右，使用<pre>...<pre> 标签包裹';
 
+// === 自动重 roll 配置 ===
+const AUTO_RETRY_MAX = 3;           // 最多重试次数
+const AUTO_RETRY_MIN_CHARS = 50;    // 最短有效字数（低于此则重 roll）
+const AUTO_RETRY_DELAY_MS = 1500;   // 重试间隔（毫秒）
+
+/**
+ * 检查文本是否被截断（参照 Dummy 插件的 looksIncomplete 逻辑）
+ */
+function looksIncomplete(text) {
+    const t = String(text ?? '').trim();
+    if (t.length < AUTO_RETRY_MIN_CHARS) return true;
+    // 以标点/闭合标签结尾 = 完整
+    if (/[。！？…~」』】）)\]"'》〉]\s*$/u.test(t)) return false;
+    if (/<\/\w+>\s*$/.test(t)) return false;
+    // 以逗号/冒号/未闭合标签结尾 = 截断
+    if (/<[^/>][^>]*$/.test(t)) return true;
+    if (/[，、：:；;,\-—]\s*$/u.test(t)) return true;
+    // 其他情况默认不截断
+    return false;
+}
+
+/**
+ * 检查文本是否需要重 roll（太短/空/截断/报错）
+ */
+function needsReroll(text, error) {
+    if (error) return { retry: true, reason: `报错: ${error.message || error}` };
+    const t = String(text ?? '').trim();
+    if (!t || t === '...') return { retry: true, reason: '空回复' };
+    if (t.length < AUTO_RETRY_MIN_CHARS) return { retry: true, reason: `字数过少(${t.length}字)` };
+    if (looksIncomplete(t)) return { retry: true, reason: '疑似截断（未以标点结尾）' };
+    return { retry: false, reason: '' };
+}
+
+/**
+ * 带自动重 roll 的生成包装器
+ * @param {Function} genFn - 生成函数，返回 { text, error }
+ * @param {string} label - 阶段名称（用于日志）
+ * @param {Function} isCurrent - 检查是否仍有效（聊天没切换）
+ * @returns {Promise<string>} 生成的文本
+ */
+async function generateWithRetry(genFn, label, isCurrent) {
+    let lastError = null;
+    let lastText = '';
+    let lastExtra = null;
+    for (let attempt = 1; attempt <= AUTO_RETRY_MAX; attempt++) {
+        if (!isCurrent()) throw new Error(`${label}已取消：聊天已变化`);
+        try {
+            const result = await genFn();
+            lastText = result.text || '';
+            lastError = result.error || null;
+            lastExtra = result.extra || null;
+        } catch (err) {
+            lastError = err;
+            lastText = '';
+        }
+        const check = needsReroll(lastText, lastError);
+        if (!check.retry) {
+            if (attempt > 1) globalThis.toastr?.info(`${label}第${attempt}次成功`, '自动重roll');
+            return { text: lastText, extra: lastExtra };
+        }
+        console.warn(`[Auto Rewrite] ${label}第${attempt}/${AUTO_RETRY_MAX}次失败: ${check.reason}`);
+        if (attempt < AUTO_RETRY_MAX) {
+            globalThis.toastr?.warning(`${label}第${attempt}次: ${check.reason}，${AUTO_RETRY_DELAY_MS/1000}秒后重试...`, '自动重roll');
+            await new Promise(r => setTimeout(r, AUTO_RETRY_DELAY_MS));
+        }
+    }
+    if (lastText && lastText.length >= 10) {
+        globalThis.toastr?.warning(`${label}重试${AUTO_RETRY_MAX}次仍有问题，使用最后的输出`, '自动重roll');
+        return { text: lastText, extra: lastExtra };
+    }
+    throw lastError || new Error(`${label}重试${AUTO_RETRY_MAX}次均失败`);
+}
+
 let installed = false;
 let ui;
 let cycle;
@@ -916,22 +989,35 @@ async function rewrite(attempt, automatic = true, notice = null, options = {}) {
                 job.criticAbort = new AbortController();
                 const criticLabel = describeAuxConfig(cfg.critic);
                 setStatus(`阶段 1/2 独立审稿 · ${criticLabel}`);
-                const criticRes = await runCriticStage({
-                    draftText: attempt.text,
-                    targetIndex: attempt.index,
-                    baseFeedback,
-                    quickText,
-                    quickMode,
-                    criticConfig: cfg.critic,
-                    signal: job.criticAbort.signal,
-                });
+                // 审稿阶段自动重 roll（一稿不动，只 roll 改进方案）
+                const criticRetryResult = await generateWithRetry(
+                    async () => {
+                        try {
+                            job.criticAbort = job.criticAbort || new AbortController();
+                            const res = await runCriticStage({
+                                draftText: attempt.text,
+                                targetIndex: attempt.index,
+                                baseFeedback,
+                                quickText,
+                                quickMode,
+                                criticConfig: cfg.critic,
+                                signal: job.criticAbort.signal,
+                            });
+                            return { text: res.critique || '', error: null, extra: { modelLabel: res.modelLabel, elapsedMs: res.elapsedMs, userInput: res.userInput } };
+                        } catch (err) {
+                            return { text: '', error: err, extra: null };
+                        }
+                    },
+                    '审稿(改进方案)',
+                    () => sameJob(job)
+                );
                 job.criticAbort = null;
                 if (!sameJob(job)) throw new Error('审稿已取消或聊天已变化');
 
-                acceptedCritique = String(criticRes.critique || '').trim();
-                criticModelLabel = criticRes.modelLabel;
-                criticElapsedMs = criticRes.elapsedMs;
-                resolvedUserInput = criticRes.userInput;
+                acceptedCritique = String(criticRetryResult.text).trim();
+                criticModelLabel = criticRetryResult.extra?.modelLabel || '独立审稿';
+                criticElapsedMs = criticRetryResult.extra?.elapsedMs || 0;
+                resolvedUserInput = criticRetryResult.extra?.userInput || '';
 
                 // Persist Stage 1 critique immediately so a Stage 2 429/timeout/error never loses it
                 if (cfg.critic.cacheCritique !== false && acceptedCritique) {
@@ -1059,11 +1145,35 @@ async function rewrite(attempt, automatic = true, notice = null, options = {}) {
         const presetSuffix = job.presetRoute?.active ? ` · 预设：${job.presetRoute.label}` : '';
         setStatus(`${isDual ? '阶段 2/2 正在重写' : (automatic ? '正在自动重写' : '正在重写')} · ${job.route.label}${presetSuffix}`);
         let last;
-        try {
-            if (job.inplace) last = await generateInplace(job);
-            else { await getContext().generate('normal', { automatic_trigger: true }); last = getContext().chat.at(-1); }
-        } catch (error) {
-            if (!job.stopRequested || !job.stoppedDraft || !sameJob(job)) throw error;
+        // 重写阶段自动重 roll（一稿+改进方案不动，只 roll 二稿）
+        const rewriteRetryResult = await generateWithRetry(
+            async () => {
+                try {
+                    if (job.inplace) {
+                        const result = await generateInplace(job);
+                        return { text: result?.mes || '', error: null };
+                    } else {
+                        await getContext().generate('normal', { automatic_trigger: true });
+                        const msg = getContext().chat.at(-1);
+                        return { text: msg?.mes || '', error: null };
+                    }
+                } catch (err) {
+                    if (job.stopRequested && job.stoppedDraft) return { text: job.stoppedDraft.mes || '', error: null };
+                    return { text: '', error: err };
+                }
+            },
+            '重写(二稿)',
+            () => sameJob(job)
+        );
+        // generateWithRetry 只检查文本质量，实际结果对象需要重新获取
+        if (job.inplace) {
+            last = getInplaceReply(job);
+            if (!last && rewriteRetryResult.text) {
+                // 重试后可能需要从 chat 重新定位
+                last = job.source;
+            }
+        } else {
+            last = getContext().chat.at(-1);
         } finally {
             job.generationFinished = true;
             clearRewriterExtraPrompts(getContext(), job);
