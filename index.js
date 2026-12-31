@@ -1145,6 +1145,7 @@ async function rewrite(attempt, automatic = true, notice = null, options = {}) {
         const presetSuffix = job.presetRoute?.active ? ` · 预设：${job.presetRoute.label}` : '';
         setStatus(`${isDual ? '阶段 2/2 正在重写' : (automatic ? '正在自动重写' : '正在重写')} · ${job.route.label}${presetSuffix}`);
         let last;
+        try {
         // 重写阶段自动重 roll（一稿+改进方案不动，只 roll 二稿）
         const rewriteRetryResult = await generateWithRetry(
             async () => {
@@ -1169,11 +1170,11 @@ async function rewrite(attempt, automatic = true, notice = null, options = {}) {
         if (job.inplace) {
             last = getInplaceReply(job);
             if (!last && rewriteRetryResult.text) {
-                // 重试后可能需要从 chat 重新定位
                 last = job.source;
             }
         } else {
             last = getContext().chat.at(-1);
+        }
         } finally {
             job.generationFinished = true;
             clearRewriterExtraPrompts(getContext(), job);
